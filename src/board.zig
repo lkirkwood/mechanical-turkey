@@ -41,6 +41,7 @@ const Board = struct {
     halfmove_clock: u8 = 0,
     fullmoves: u16 = 0,
 
+    /// TODO add rank and file labels
     fn toString(self: *const Board) [128]u8 {
         var outstr = [_]u8{0} ** 128;
 
