@@ -135,27 +135,88 @@ fn placePiece(piece: u8, square: u6, board: *Board) void {
     }
 }
 
+fn setCastling(option: u8, board: *Board) void {
+    switch (option) {
+        'K' => {
+            board.white_castling ^= (one_u64 << 62);
+        },
+        'Q' => {
+            board.white_castling ^= (one_u64 << 58);
+        },
+        'k' => {
+            board.black_castling ^= (one_u64 << 6);
+        },
+        'q' => {
+            board.black_castling ^= (one_u64 << 2);
+        },
+        else => std.log.warn("Unexpected castling byte in FEN: {d}", .{option}),
+    }
+}
+
+/// Creates a bitboard from the ASCII coordinates of a square.
+/// File letter is the high 8 bits, rank number the low 8.
+/// Rank number is NOT the numbers 0-7, it is the ASCII characters 1-8.
+fn coordsToBitboard(chars: u16) u64 {
+    const rank_u3: u3 = @truncate(chars - '1');
+    const rank: u6 = 7 - rank_u3; // invert because black is on LSB rank
+    const file: u3 = @truncate((chars >> 8) - 'a');
+
+    return one_u64 << file << (rank << 3);
+}
+
 pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
     var board = Board{};
     defer fen.deinit();
 
     var idx: u8 = 0;
+    var section: u8 = 1;
     var square: u6 = 0;
+
+    var first_en_passant_char = true;
     while (idx < fen.items.len) : (idx += 1) {
         const char = fen.items[idx];
         if (char == ' ') {
-            break;
+            switch (section) {
+                5 => {},
+                6 => {},
+                else => {},
+            }
+            section += 1;
+            continue;
         } else if (char == '/') {
             continue;
         }
 
-        if (48 <= char and char <= 56) {
-            square += @intCast(char - 48);
-            continue;
+        switch (section) {
+            1 => {
+                if (48 <= char and char <= 56) {
+                    square += @intCast(char - 48);
+                } else {
+                    placePiece(char, square, &board);
+                    square +%= 1;
+                }
+            },
+            2 => {
+                if (char == 'w') {
+                    board.white_active = true;
+                } else {
+                    board.white_active = false;
+                }
+            },
+            3 => setCastling(char, &board),
+            4 => {
+                if (char != '-') {
+                    if (first_en_passant_char) {
+                        board.en_passant ^= char;
+                        board.en_passant <<= 8;
+                        first_en_passant_char = false;
+                    } else {
+                        board.en_passant = coordsToBitboard(@truncate(board.en_passant ^ char));
+                    }
+                }
+            },
+            else => {},
         }
-
-        placePiece(char, square, &board);
-        square +%= 1;
     }
 
     return board;
