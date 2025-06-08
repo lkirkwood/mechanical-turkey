@@ -3,6 +3,19 @@ const ArrayList = std.ArrayList;
 const one_u64: u64 = 1;
 
 /// Bitboard with 64-bit fields for each piece.
+/// White starting side is at the "bottom" i.e. the MSB side.
+/// LSB is a8, 7th bit is h8, etc.
+/// Starting position looks like:
+///    a b c d e f g h
+///   +---------------
+/// 8 |r n b q k b n r
+/// 7 |p p p p p p p p
+/// 6 |. . . . . . . .
+/// 5 |. . . . . . . .
+/// 4 |. . . . . . . .
+/// 3 |. . . . . . . .
+/// 2 |P P P P P P P P
+/// 1 |R N B Q K B N R
 const Board = struct {
     white_pawn: u64 = 0,
     white_rook: u64 = 0,
