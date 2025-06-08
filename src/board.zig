@@ -23,6 +23,8 @@ const Board = struct {
     white_knight: u64 = 0,
     white_king: u64 = 0,
     white_queen: u64 = 0,
+    /// Squares the white king can castle onto.
+    white_castling: u64 = 0,
 
     black_pawn: u64 = 0,
     black_rook: u64 = 0,
@@ -30,10 +32,12 @@ const Board = struct {
     black_knight: u64 = 0,
     black_king: u64 = 0,
     black_queen: u64 = 0,
+    /// Squares the black king can castle onto.
+    black_castling: u64 = 0,
+
+    en_passant: u64 = 0,
 
     white_active: bool = true,
-    castling: u64 = 0,
-    en_passant: u64 = 0,
     halfmove_clock: u8 = 0,
     fullmoves: u16 = 0,
 
