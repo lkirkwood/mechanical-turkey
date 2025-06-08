@@ -225,12 +225,49 @@ pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
 
 // Tests
 
-const expect = std.testing.expect;
+const expectEqual = std.testing.expectEqual;
+const expectEqualDeep = std.testing.expectEqualDeep;
 const test_allocator = std.testing.allocator;
 
+test "a8 bitboard" {
+    const a8_u16: u16 = ('a' << 8) ^ '8';
+    const a8_bitboard = coordsToBitboard(a8_u16);
+    try expectEqual(1, a8_bitboard);
+}
+
+test "h8 bitboard" {
+    const h8_u16: u16 = ('h' << 8) ^ '8';
+    const h8_bitboard = coordsToBitboard(h8_u16);
+    try expectEqual((1 << 7), h8_bitboard);
+}
+
+test "a1 bitboard" {
+    const a1_u16: u16 = ('a' << 8) ^ '1';
+    const a1_bitboard = coordsToBitboard(a1_u16);
+    try expectEqual((1 << (7 << 3)), a1_bitboard);
+}
+
+test "h1 bitboard" {
+    const h1_u16: u16 = ('h' << 8) ^ '1';
+    const h1_bitboard = coordsToBitboard(h1_u16);
+    try expectEqual((1 << 7 << (7 << 3)), h1_bitboard);
+}
+
+test "c7 bitboard" {
+    const c7_u16: u16 = ('c' << 8) ^ '7';
+    const c7_bitboard = coordsToBitboard(c7_u16);
+    try expectEqual((1 << 2 << (1 << 3)), c7_bitboard);
+}
+
+test "d6 bitboard" {
+    const d6_u16: u16 = ('d' << 8) ^ '6';
+    const d6_bitboard = coordsToBitboard(d6_u16);
+    try expectEqual((1 << 3 << (2 << 3)), d6_bitboard);
+}
+
 test "starting fen" {
-    var starting_fen = std.ArrayList(u8).init(test_allocator);
-    try starting_fen.appendSlice("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    var fen = std.ArrayList(u8).init(test_allocator);
+    try fen.appendSlice("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xff000000000000,
@@ -239,23 +276,50 @@ test "starting fen" {
         .white_rook = 0x8100000000000000,
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
+        .white_castling = 0x4400000000000000,
+
         .black_pawn = 0xff00,
         .black_bishop = 0x24,
         .black_knight = 0x42,
         .black_rook = 0x81,
         .black_king = 0x10,
         .black_queen = 0x8,
+        .black_castling = 0x44,
+
+        // .fullmoves = 1,
     };
 
-    const actual_board = fenToBoard(starting_fen);
+    const actual_board = fenToBoard(fen);
 
-    const matches = std.meta.eql(expected_board, actual_board);
-    if (!matches) {
-        std.debug.print("Expected board:\n", .{});
-        std.debug.print("{s}\n", .{expected_board.toString()});
-        std.debug.print("Actual board:\n", .{});
-        std.debug.print("{s}\n", .{actual_board.toString()});
-    }
+    try expectEqualDeep(expected_board, actual_board);
+}
 
-    try expect(matches);
+test "en passant" {
+    var fen = std.ArrayList(u8).init(test_allocator);
+    try fen.appendSlice("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
+
+    const expected_board = Board{
+        .white_pawn = 0xef000010000000,
+        .white_bishop = 0x2400000000000000,
+        .white_knight = 0x4200000000000000,
+        .white_rook = 0x8100000000000000,
+        .white_king = 0x1000000000000000,
+        .white_queen = 0x800000000000000,
+        .white_castling = 0x4400000000000000,
+
+        .black_pawn = 0x800f700,
+        .black_bishop = 0x24,
+        .black_knight = 0x42,
+        .black_rook = 0x81,
+        .black_king = 0x10,
+        .black_queen = 0x8,
+        .black_castling = 0x44,
+
+        .en_passant = 0x80000,
+        // .fullmoves = 1,
+    };
+
+    const actual_board = fenToBoard(fen);
+
+    try expectEqualDeep(expected_board, actual_board);
 }
