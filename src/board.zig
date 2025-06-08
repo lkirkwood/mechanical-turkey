@@ -285,8 +285,6 @@ test "starting fen" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
-
-        // .fullmoves = 1,
     };
 
     const actual_board = fenToBoard(fen);
@@ -294,7 +292,7 @@ test "starting fen" {
     try expectEqualDeep(expected_board, actual_board);
 }
 
-test "en passant" {
+test "en passant d6" {
     var fen = std.ArrayList(u8).init(test_allocator);
     try fen.appendSlice("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
 
@@ -316,7 +314,36 @@ test "en passant" {
         .black_castling = 0x44,
 
         .en_passant = 0x80000,
-        // .fullmoves = 1,
+    };
+
+    const actual_board = fenToBoard(fen);
+
+    try expectEqualDeep(expected_board, actual_board);
+}
+
+test "en passant d3" {
+    var fen = std.ArrayList(u8).init(test_allocator);
+    try fen.appendSlice("rnbqkb1r/pp2pppp/5n2/8/2pP4/2N5/PP3PPP/R1BQKBNR b KQkq d3 0 1");
+
+    const expected_board = Board{
+        .white_pawn = 0xe3000800000000,
+        .white_bishop = 0x2400000000000000,
+        .white_knight = 0x4000040000000000,
+        .white_rook = 0x8100000000000000,
+        .white_king = 0x1000000000000000,
+        .white_queen = 0x800000000000000,
+        .white_castling = 0x4400000000000000,
+
+        .black_pawn = 0x40000f300,
+        .black_bishop = 0x24,
+        .black_knight = 0x200002,
+        .black_rook = 0x81,
+        .black_king = 0x10,
+        .black_queen = 0x8,
+        .black_castling = 0x44,
+
+        .en_passant = 0x80000000000,
+        .white_active = false,
     };
 
     const actual_board = fenToBoard(fen);
