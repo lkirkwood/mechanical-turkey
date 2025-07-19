@@ -16,7 +16,7 @@ const one_u64: u64 = 1;
 /// 3 |. . . . . . . .
 /// 2 |P P P P P P P P
 /// 1 |R N B Q K B N R
-const Board = struct {
+pub const Board = struct {
     white_pawn: u64 = 0,
     white_rook: u64 = 0,
     white_bishop: u64 = 0,
