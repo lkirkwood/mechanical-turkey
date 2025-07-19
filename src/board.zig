@@ -41,7 +41,7 @@ pub const Board = struct {
     halfmove_clock: u8 = 0,
     fullmoves: u16 = 0,
 
-    fn startingBoard() Board {
+    pub fn starting_board() Board {
         return Board{
             .white_pawn = 0xff000000000000,
             .white_bishop = 0x2400000000000000,
@@ -64,7 +64,7 @@ pub const Board = struct {
     }
 
     /// TODO add rank and file labels
-    fn toString(self: *const Board) [128]u8 {
+    pub fn to_string(self: *const Board) [128]u8 {
         var outstr = [_]u8{0} ** 128;
 
         var square: u6 = 0;
@@ -114,7 +114,7 @@ pub const Board = struct {
 };
 
 /// Mutates board by placing "piece" on "square".
-fn placePiece(piece: u8, square: u6, board: *Board) void {
+fn place_piece(piece: u8, square: u6, board: *Board) void {
     switch (piece) {
         // white
         'P' => {
@@ -158,7 +158,7 @@ fn placePiece(piece: u8, square: u6, board: *Board) void {
     }
 }
 
-fn setCastling(option: u8, board: *Board) void {
+fn set_castling(option: u8, board: *Board) void {
     switch (option) {
         'K' => {
             board.white_castling ^= (one_u64 << 62);
@@ -179,7 +179,7 @@ fn setCastling(option: u8, board: *Board) void {
 /// Creates a bitboard from the ASCII coordinates of a square.
 /// File letter is the high 8 bits, rank number the low 8.
 /// Rank number is NOT the numbers 0-7, it is the ASCII characters 1-8.
-fn coordsToBitboard(chars: u16) u64 {
+fn coords_to_bitboard(chars: u16) u64 {
     const rank_u3: u3 = @truncate(chars - '1');
     const rank: u6 = 7 - rank_u3; // invert because black is on LSB rank
     const file: u3 = @truncate((chars >> 8) - 'a');
@@ -187,7 +187,7 @@ fn coordsToBitboard(chars: u16) u64 {
     return one_u64 << file << (rank << 3);
 }
 
-pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
+pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
     var board = Board{};
     defer fen.deinit();
 
@@ -215,7 +215,7 @@ pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
                 if (48 <= char and char <= 56) {
                     square += @intCast(char - 48);
                 } else {
-                    placePiece(char, square, &board);
+                    place_piece(char, square, &board);
                     square +%= 1;
                 }
             },
@@ -226,7 +226,7 @@ pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
                     board.white_active = false;
                 }
             },
-            3 => setCastling(char, &board),
+            3 => set_castling(char, &board),
             4 => {
                 if (char != '-') {
                     if (first_en_passant_char) {
@@ -234,7 +234,7 @@ pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
                         board.en_passant <<= 8;
                         first_en_passant_char = false;
                     } else {
-                        board.en_passant = coordsToBitboard(@truncate(board.en_passant ^ char));
+                        board.en_passant = coords_to_bitboard(@truncate(board.en_passant ^ char));
                     }
                 }
             },
@@ -247,44 +247,44 @@ pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
 
 // Tests
 
-const expectEqual = std.testing.expectEqual;
-const expectEqualDeep = std.testing.expectEqualDeep;
+const expect_eq = std.testing.expectEqual;
+const expect_eq_deep = std.testing.expectEqualDeep;
 const test_allocator = std.testing.allocator;
 
 test "a8 bitboard" {
     const a8_u16: u16 = ('a' << 8) ^ '8';
-    const a8_bitboard = coordsToBitboard(a8_u16);
-    try expectEqual(1, a8_bitboard);
+    const a8_bitboard = coords_to_bitboard(a8_u16);
+    try expect_eq(1, a8_bitboard);
 }
 
 test "h8 bitboard" {
     const h8_u16: u16 = ('h' << 8) ^ '8';
-    const h8_bitboard = coordsToBitboard(h8_u16);
-    try expectEqual((1 << 7), h8_bitboard);
+    const h8_bitboard = coords_to_bitboard(h8_u16);
+    try expect_eq((1 << 7), h8_bitboard);
 }
 
 test "a1 bitboard" {
     const a1_u16: u16 = ('a' << 8) ^ '1';
-    const a1_bitboard = coordsToBitboard(a1_u16);
-    try expectEqual((1 << (7 << 3)), a1_bitboard);
+    const a1_bitboard = coords_to_bitboard(a1_u16);
+    try expect_eq((1 << (7 << 3)), a1_bitboard);
 }
 
 test "h1 bitboard" {
     const h1_u16: u16 = ('h' << 8) ^ '1';
-    const h1_bitboard = coordsToBitboard(h1_u16);
-    try expectEqual((1 << 7 << (7 << 3)), h1_bitboard);
+    const h1_bitboard = coords_to_bitboard(h1_u16);
+    try expect_eq((1 << 7 << (7 << 3)), h1_bitboard);
 }
 
 test "c7 bitboard" {
     const c7_u16: u16 = ('c' << 8) ^ '7';
-    const c7_bitboard = coordsToBitboard(c7_u16);
-    try expectEqual((1 << 2 << (1 << 3)), c7_bitboard);
+    const c7_bitboard = coords_to_bitboard(c7_u16);
+    try expect_eq((1 << 2 << (1 << 3)), c7_bitboard);
 }
 
 test "d6 bitboard" {
     const d6_u16: u16 = ('d' << 8) ^ '6';
-    const d6_bitboard = coordsToBitboard(d6_u16);
-    try expectEqual((1 << 3 << (2 << 3)), d6_bitboard);
+    const d6_bitboard = coords_to_bitboard(d6_u16);
+    try expect_eq((1 << 3 << (2 << 3)), d6_bitboard);
 }
 
 test "starting fen" {
@@ -309,9 +309,9 @@ test "starting fen" {
         .black_castling = 0x44,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
 
 test "en passant d6" {
@@ -338,9 +338,9 @@ test "en passant d6" {
         .en_passant = 0x80000,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
 
 test "en passant d3" {
@@ -368,9 +368,9 @@ test "en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
 
 test "bongcloud castling" {
@@ -397,9 +397,9 @@ test "bongcloud castling" {
         .white_active = false,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
 
 test "bongcloud castling and en passant d3" {
@@ -427,9 +427,9 @@ test "bongcloud castling and en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
 
 test "reverse bongcloud castling" {
@@ -454,7 +454,7 @@ test "reverse bongcloud castling" {
         .black_castling = 0x0,
     };
 
-    const actual_board = fenToBoard(fen);
+    const actual_board = fen_to_board(fen);
 
-    try expectEqualDeep(expected_board, actual_board);
+    try expect_eq_deep(expected_board, actual_board);
 }
