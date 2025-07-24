@@ -8,5 +8,5 @@ test "placeholder use board" {
 }
 
 test "placeholder use valid_move" {
-    std.debug.print("Valid move a8 -> a8: {}\n", .{moves.valid_move(0, 0)});
+    std.debug.print("Valid move a8 -> a8: {}\n", .{moves.move_inbounds(0, 0)});
 }
