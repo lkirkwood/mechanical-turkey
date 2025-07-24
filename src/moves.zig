@@ -59,4 +59,22 @@ test "white rook to h8 valid" {
     try expect_eq(true, valid_move(square, move_shift));
 }
 
+test "black rook to a1 valid" {
+    const square = one_u64;
+    const move_shift = 8 * 7;
+    try expect_eq(true, valid_move(square, move_shift));
+}
+
+test "black bishop a8 to h1 valid" {
+    const square = one_u64;
+    const move_shift = (8 * 8) - 1;
+    try expect_eq(true, valid_move(square, move_shift));
+}
+
+test "black rook to a9 invalid" {
+    const square = one_u64;
+    const move_shift = -8;
+    try expect_eq(false, valid_move(square, move_shift));
+}
+
 }
