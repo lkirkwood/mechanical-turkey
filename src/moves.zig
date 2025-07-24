@@ -7,8 +7,8 @@ const max_u64: u64 = std.math.pow(u128, 2, 64) - 1;
 
 /// Returns false if the move would result in a piece being placed outside the bounds of the board,
 /// or wrapping around the edges pac-man style.
-pub fn valid_move(start_pos: u64, move_shift: i6) bool {
-    const umove_shift: u6 = @abs(move_shift);
+pub fn valid_move(start_pos: u64, move_shift: i7) bool {
+    const umove_shift: u6 = @truncate(@abs(move_shift));
     var target_square: u128 = @intCast(start_pos);
     if (move_shift < 0) {
         target_square >>= umove_shift;
