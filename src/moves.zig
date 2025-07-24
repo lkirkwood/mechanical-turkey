@@ -3,7 +3,7 @@ const std = @import("std");
 const expect_eq = std.testing.expectEqual;
 
 const one_u64: u64 = 1;
-const max_u6: u6 = 63;
+const max_u64: u64 = std.math.pow(u128, 2, 64) - 1;
 
 /// Returns false if the move would result in a piece being placed outside the bounds of the board,
 /// or wrapping around the edges pac-man style.
@@ -16,7 +16,7 @@ pub fn valid_move(start_pos: u64, move_shift: i6) bool {
         target_square <<= umove_shift;
     }
 
-    if (target_square > max_u6 or target_square == 0) {
+    if (target_square > max_u64 or target_square == 0) {
         return false;
     }
 
