@@ -46,4 +46,17 @@ test "white pawn double move off the end invalid h2" {
     const move_shift = -16;
     try expect_eq(false, valid_move(square, move_shift));
 }
+
+test "white kings pawn opening valid" {
+    const square = one_u64 << ((8 * 6) + 4);
+    const move_shift = -16;
+    try expect_eq(true, valid_move(square, move_shift));
+}
+
+test "white rook to h8 valid" {
+    const square = one_u64 << 63;
+    const move_shift = -8 * 7;
+    try expect_eq(true, valid_move(square, move_shift));
+}
+
 }
