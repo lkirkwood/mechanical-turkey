@@ -41,6 +41,24 @@ pub const Board = struct {
     halfmove_clock: u8 = 0,
     fullmoves: u16 = 0,
 
+    /// Returns pointer to the currently active pawns field.
+    pub fn active_pawns(self: *Board) *u64 {
+        if (self.white_active) {
+            return &self.white_pawn;
+        } else {
+            return &self.black_pawn;
+        }
+    }
+
+    /// Returns pointer to the currently active pawns field.
+    pub fn const_active_pawns(self: *const Board) *const u64 {
+        if (self.white_active) {
+            return &self.white_pawn;
+        } else {
+            return &self.black_pawn;
+        }
+    }
+
     pub fn starting_board() Board {
         return Board{
             .white_pawn = 0xff000000000000,
