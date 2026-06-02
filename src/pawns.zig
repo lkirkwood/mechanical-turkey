@@ -56,8 +56,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         move_board.occupied_squares ^= squares_mask;
 
         move_boards.append(alloc, move_board) catch {
-            std.debug.print("Current board has more than 16 pawns on the board: {s}", .{board.to_string()});
-            std.debug.panic("Overflowed pawn moves buffer. Are there more than 16 pawns on the board?", .{});
+            std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
 
         // if square is a starting square
@@ -77,8 +76,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         move_board.occupied_squares ^= squares_mask;
 
         move_boards.append(alloc, move_board) catch {
-            std.debug.print("Current board has more than 16 pawns on the board: {s}", .{board.to_string()});
-            std.debug.panic("Overflowed pawn moves buffer. Are there more than 16 pawns on the board?", .{});
+            std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
     }
 
