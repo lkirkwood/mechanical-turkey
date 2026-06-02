@@ -189,7 +189,6 @@ fn coords_to_bitboard(chars: u16) u64 {
 
 pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
     var board = Board{};
-    defer fen.deinit();
 
     var idx: u8 = 0;
     var section: u8 = 1;
@@ -288,8 +287,9 @@ test "d6 bitboard" {
 }
 
 test "starting fen" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xff000000000000,
@@ -315,8 +315,9 @@ test "starting fen" {
 }
 
 test "en passant d6" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
 
     const expected_board = Board{
         .white_pawn = 0xef000010000000,
@@ -344,8 +345,9 @@ test "en passant d6" {
 }
 
 test "en passant d3" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbqkb1r/pp2pppp/5n2/8/2pP4/2N5/PP3PPP/R1BQKBNR b KQkq d3 0 1");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbqkb1r/pp2pppp/5n2/8/2pP4/2N5/PP3PPP/R1BQKBNR b KQkq d3 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xe3000800000000,
@@ -374,8 +376,9 @@ test "en passant d3" {
 }
 
 test "bongcloud castling" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR b kq - 0 1");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR b kq - 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xef001000000000,
@@ -403,8 +406,9 @@ test "bongcloud castling" {
 }
 
 test "bongcloud castling and en passant d3" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbqkbnr/ppp2ppp/8/3P4/3Pp3/5N2/PPP1KPPP/RNBQ1B1R b kq d3 0 1");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbqkbnr/ppp2ppp/8/3P4/3Pp3/5N2/PPP1KPPP/RNBQ1B1R b kq d3 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xe7000808000000,
@@ -433,8 +437,9 @@ test "bongcloud castling and en passant d3" {
 }
 
 test "reverse bongcloud castling" {
-    var fen = std.ArrayList(u8).init(test_allocator);
-    try fen.appendSlice("rnbq1bnr/ppppkppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR w KQ - 0 1");
+    var fen = try std.ArrayList(u8).initCapacity(test_allocator, 0);
+    defer fen.deinit(test_allocator);
+    try fen.appendSlice(test_allocator, "rnbq1bnr/ppppkppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR w KQ - 0 1");
 
     const expected_board = Board{
         .white_pawn = 0xef001000000000,

@@ -5,8 +5,7 @@ const expect_eq = std.testing.expectEqual;
 const one_u64: u64 = 1;
 const max_u64: u64 = std.math.pow(u128, 2, 64) - 1;
 
-/// Returns false if the move would result in a piece being placed outside the bounds of the board,
-/// or wrapping around the edges pac-man style.
+/// Returns true if the move would result in a piece being placed inside the bounds of the board.
 pub fn move_inbounds(start_pos: u64, move_shift: i7) bool {
     const umove_shift: u6 = @truncate(@abs(move_shift));
     var target_square: u128 = @intCast(start_pos);
@@ -53,13 +52,13 @@ test "white kings pawn opening valid" {
     try expect_eq(true, move_inbounds(square, move_shift));
 }
 
-test "white rook to h8 valid" {
+test "white rook h1 to h8 valid" {
     const square = one_u64 << 63;
     const move_shift = -8 * 7;
     try expect_eq(true, move_inbounds(square, move_shift));
 }
 
-test "black rook to a1 valid" {
+test "black rook a8 to a1 valid" {
     const square = one_u64;
     const move_shift = 8 * 7;
     try expect_eq(true, move_inbounds(square, move_shift));
