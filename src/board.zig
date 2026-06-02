@@ -37,6 +37,7 @@ pub const Board = struct {
 
     en_passant: u64 = 0,
 
+    occupied_squares: u64 = 0,
     white_active: bool = true,
     halfmove_clock: u8 = 0,
     fullmoves: u16 = 0,
@@ -77,6 +78,7 @@ pub const Board = struct {
             .black_queen = 0x8,
             .black_castling = 0x44,
 
+            .occupied_squares = 0xffff00000000ffff,
             .fullmoves = 1,
         };
     }
