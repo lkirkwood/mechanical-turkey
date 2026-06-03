@@ -1,0 +1,191 @@
+const std = @import("std");
+const expect = std.testing.expect;
+const expect_eq = std.testing.expectEqual;
+const test_alloc = std.testing.allocator;
+const test_io = std.testing.io;
+const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
+
+const Board = @import("board.zig");
+const bitfield_to_string = Board.bitfield_to_string;
+const moves = @import("moves.zig");
+
+const rook_move_shifts = [4]i5{ 1, -1, 8, -8 };
+
+pub fn rook_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+    const rooks = @constCast(&board).active_rooks().*;
+    const active_occupied = @constCast(&board).active_occupied().*;
+
+    var move_boards: std.ArrayList(Board) = .empty;
+    var move_board: Board = undefined;
+    var new_square: ?u64 = 0;
+
+    for (0..64) |idx_usize| {
+        const idx: u6 = @intCast(idx_usize);
+        const square = moves.one_u64 << idx;
+
+        if (rooks & square == 0) {
+            continue;
+        }
+
+        for (rook_move_shifts) |shift| {
+            var move_inbounds: *const fn (u64, i7) ?u64 = undefined;
+            if (@abs(shift) == 1) {
+                move_inbounds = &moves.move_inbounds_horizontally;
+            } else {
+                move_inbounds = &moves.move_inbounds_vertically;
+            }
+
+            new_square = move_inbounds(square, shift);
+
+            while (new_square != null) {
+                if (new_square.? & active_occupied != 0) {
+                    break;
+                }
+
+                move_board = board;
+                const taken_piece = move_board.move_piece(move_board.active_rooks(), square, new_square.?);
+                move_boards.append(alloc, move_board) catch {
+                    std.debug.panic("Unable to allocate for new board when calculating rook moves. OOM?", .{});
+                };
+
+                if (taken_piece != null) {
+                    break;
+                }
+
+                new_square = move_inbounds(new_square.?, shift);
+            }
+        }
+    }
+
+    return move_boards;
+}
+
+test "rook moves starting board" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    var rook_move_boards = rook_moves(test_alloc, Board.starting_board());
+    defer rook_move_boards.deinit(test_alloc);
+
+    try expect_eq(0, rook_move_boards.items.len);
+}
+
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . R . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "rook moves empty board" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    var starting_board = Board{};
+    // place rook
+    starting_board.white_rook ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
+
+    var rook_move_boards = rook_moves(test_alloc, starting_board);
+    defer rook_move_boards.deinit(test_alloc);
+
+    for (rook_move_boards.items) |board| {
+        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
+    }
+
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/rook_moves_empty", .{});
+    defer boards_file.close(test_io);
+
+    var boards_file_buf: [4096]u8 = undefined;
+    const boards_file_bytes = try boards_file.readPositionalAll(test_io, &boards_file_buf, 0);
+    try expect(boards_file_bytes != 0);
+
+    for (0..boards_file_bytes) |idx| {
+        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+    }
+}
+
+// . . . . . . . .
+// . . . p . . . .
+// . . . . . . . .
+// . . . . . . . .
+// p . . R . p . .
+// . . . p . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "rook moves take pieces" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    var starting_board = Board{};
+    // place rook
+    starting_board.white_rook ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
+    // place pawns
+    starting_board.black_pawn ^= 0x82100000800;
+    starting_board.black_occupied ^= 0x82100000800;
+
+    var rook_move_boards = rook_moves(test_alloc, starting_board);
+    defer rook_move_boards.deinit(test_alloc);
+
+    for (rook_move_boards.items) |board| {
+        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
+    }
+
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/rook_moves_take_pieces", .{});
+    defer boards_file.close(test_io);
+
+    var boards_file_buf: [4096]u8 = undefined;
+    const boards_file_bytes = try boards_file.readPositionalAll(test_io, &boards_file_buf, 0);
+    try expect(boards_file_bytes != 0);
+
+    for (0..boards_file_bytes) |idx| {
+        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+    }
+}
+
+// . . . . . . . .
+// . . . p . . . .
+// . . . . . . . .
+// . . . . . . . .
+// p . . R . P . .
+// . . . P . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "rook moves blocked by friendly" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    var starting_board = Board{};
+    // place rook
+    starting_board.white_rook ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
+    // place white pawns
+    starting_board.white_pawn ^= 0x82000000000;
+    starting_board.white_occupied ^= 0x82000000000;
+    // place black pawns
+    starting_board.black_pawn ^= 0x100000800;
+    starting_board.black_occupied ^= 0x100000800;
+
+    var rook_move_boards = rook_moves(test_alloc, starting_board);
+    defer rook_move_boards.deinit(test_alloc);
+
+    for (rook_move_boards.items) |board| {
+        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
+    }
+
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/rook_moves_blocked", .{});
+    defer boards_file.close(test_io);
+
+    var boards_file_buf: [4096]u8 = undefined;
+    const boards_file_bytes = try boards_file.readPositionalAll(test_io, &boards_file_buf, 0);
+    try expect(boards_file_bytes != 0);
+
+    for (0..boards_file_bytes) |idx| {
+        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+    }
+}

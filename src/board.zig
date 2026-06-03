@@ -153,6 +153,15 @@ pub fn active_pawns(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently active rooks field.
+pub fn active_rooks(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_rook;
+    } else {
+        return &self.black_rook;
+    }
+}
+
 /// Returns pointer to the currently active knights field.
 pub fn active_knights(self: *Board) *u64 {
     if (self.white_active) {
