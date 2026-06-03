@@ -162,6 +162,15 @@ pub fn active_rooks(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently active bishops field.
+pub fn active_bishops(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_bishop;
+    } else {
+        return &self.black_bishop;
+    }
+}
+
 /// Returns pointer to the currently active knights field.
 pub fn active_knights(self: *Board) *u64 {
     if (self.white_active) {
