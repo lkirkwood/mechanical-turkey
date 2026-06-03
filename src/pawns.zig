@@ -44,7 +44,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         // check move "forward" one square is valid
-        new_square = moves.move_inbounds(square, forward_one_square_bshift);
+        new_square = moves.move_inbounds_vertically(square, forward_one_square_bshift);
         if (new_square == null or board.occupied_squares & new_square.? != 0) {
             continue;
         }
@@ -65,7 +65,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         // check move "forward" two squares is valid
-        new_square = moves.move_inbounds(square, forward_one_square_bshift * 2);
+        new_square = moves.move_inbounds_vertically(new_square.?, forward_one_square_bshift);
         if (new_square == null or board.occupied_squares & new_square.? != 0) {
             continue;
         }
