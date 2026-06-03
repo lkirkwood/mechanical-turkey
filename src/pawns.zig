@@ -12,7 +12,7 @@ const white_pawn_starts = 0xff000000000000;
 
 /// Returns the board after all possible pawn moves.
 pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const pawns = board.const_active_pawns().*;
+    const pawns = @constCast(&board).active_pawns().*;
 
     // Bit shift for a "forward one square" move.
     const forward_one_square_bshift: i6 = blk: {

@@ -14,7 +14,7 @@ const knight_move_shifts = [8][2]i6{ .{ 8, -2 }, .{ 16, -1 }, .{ 16, 1 }, .{ 8, 
 
 /// Returns the board after all possible knight moves.
 pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const knights = board.const_active_knights().*;
+    const knights = @constCast(&board).active_knights().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
     var new_square: ?u64 = 0;

@@ -52,15 +52,6 @@ pub fn active_pawns(self: *Board) *u64 {
     }
 }
 
-/// Returns pointer to the currently active pawns field.
-pub fn const_active_pawns(self: *const Board) *const u64 {
-    if (self.white_active) {
-        return &self.white_pawn;
-    } else {
-        return &self.black_pawn;
-    }
-}
-
 /// Returns pointer to the currently active knights field.
 pub fn active_knights(self: *Board) *u64 {
     if (self.white_active) {
@@ -70,15 +61,7 @@ pub fn active_knights(self: *Board) *u64 {
     }
 }
 
-/// Returns pointer to the currently active knights field.
-pub fn const_active_knights(self: *const Board) *const u64 {
-    if (self.white_active) {
-        return &self.white_knight;
-    } else {
-        return &self.black_knight;
-    }
-}
-
+/// Returns the starting board with all pieces.
 pub fn starting_board() Board {
     return Board{
         .white_pawn = 0xff000000000000,
