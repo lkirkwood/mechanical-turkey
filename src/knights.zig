@@ -40,7 +40,7 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
             }
 
             move_board = board;
-            move_board.move_knight(square, new_square.?);
+            move_board.move_piece(move_board.active_knights(), square, new_square.?);
 
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating knight moves. OOM?", .{});
@@ -88,7 +88,7 @@ test "knight moves queens pawn gone" {
 
     var starting_board = Board.starting_board();
     // move white queens pawn out of the way
-    starting_board.move_pawn(0x8000000000000, 0x800000000);
+    starting_board.move_piece(starting_board.active_pawns(), 0x8000000000000, 0x800000000);
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
@@ -123,6 +123,7 @@ test "knight moves empty board" {
     var starting_board = Board{};
     // place knight on d4
     starting_board.white_knight ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 

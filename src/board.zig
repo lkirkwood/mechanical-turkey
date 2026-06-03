@@ -46,6 +46,8 @@ white_active: bool = true,
 halfmove_clock: u8 = 0,
 fullmoves: u16 = 0,
 
+const Piece = enum { pawn, rook, bishop, knight, king, queen };
+
 /// Returns pointer to the currently active occupied squares field.
 pub fn active_occupied(self: *Board) *u64 {
     if (self.white_active) {
@@ -64,6 +66,83 @@ pub fn inactive_occupied(self: *Board) *u64 {
     }
 }
 
+/// Moves a piece on the active side from the old square to the new square.
+/// Returns the piece taken, if any.
+pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) void {
+    std.debug.assert(piece_field.* & old_square & self.active_occupied().* != 0);
+
+    const change_mask = old_square ^ new_square;
+    piece_field.* ^= change_mask;
+    self.active_occupied().* ^= change_mask;
+
+    if (self.inactive_occupied().* & new_square != 0) {
+        // TODO evaluate if we want this ever
+        _ = self.take(new_square);
+    }
+}
+
+/// Take a piece from the inactive side on the given square.
+/// Returns the taken piece type.
+pub fn take(self: *Board, square: u64) Piece {
+    std.debug.assert(self.inactive_occupied().* & square != 0);
+
+    if (self.white_active) {
+        self.black_occupied ^= square;
+
+        if (self.black_pawn & square != 0) {
+            self.black_pawn ^= square;
+            return Piece.pawn;
+        } else if (self.black_rook & square != 0) {
+            self.black_rook ^= square;
+            return Piece.rook;
+        } else if (self.black_bishop & square != 0) {
+            self.black_bishop ^= square;
+            return Piece.bishop;
+        } else if (self.black_knight & square != 0) {
+            self.black_knight ^= square;
+            return Piece.knight;
+        } else if (self.black_king & square != 0) {
+            self.black_king ^= square;
+            return Piece.king;
+        } else if (self.black_queen & square != 0) {
+            self.black_queen ^= square;
+            return Piece.queen;
+        }
+
+        std.debug.panic(
+            "Tried to take but found no inactive pieces? Board:\n{s}\nSquare:\n{s}",
+            .{ self.to_string(), bitfield_to_string(square) },
+        );
+    } else {
+        self.white_occupied ^= square;
+
+        if (self.white_pawn & square != 0) {
+            self.white_pawn ^= square;
+            return Piece.pawn;
+        } else if (self.white_rook & square != 0) {
+            self.white_rook ^= square;
+            return Piece.rook;
+        } else if (self.white_bishop & square != 0) {
+            self.white_bishop ^= square;
+            return Piece.bishop;
+        } else if (self.white_knight & square != 0) {
+            self.white_knight ^= square;
+            return Piece.knight;
+        } else if (self.white_king & square != 0) {
+            self.white_king ^= square;
+            return Piece.king;
+        } else if (self.white_queen & square != 0) {
+            self.white_queen ^= square;
+            return Piece.queen;
+        }
+
+        std.debug.panic(
+            "Tried to take but found no inactive pieces? Board:\n{s}\nSquare:\n{s}",
+            .{ self.to_string(), bitfield_to_string(square) },
+        );
+    }
+}
+
 /// Returns pointer to the currently active pawns field.
 pub fn active_pawns(self: *Board) *u64 {
     if (self.white_active) {
@@ -73,15 +152,6 @@ pub fn active_pawns(self: *Board) *u64 {
     }
 }
 
-/// Moves a pawn on the active side from the old square to the new square.
-pub fn move_pawn(self: *Board, old_square: u64, new_square: u64) void {
-    std.debug.assert(self.active_pawns().* & old_square != 0);
-
-    const change_mask = old_square ^ new_square;
-    self.active_pawns().* ^= change_mask;
-    self.active_occupied().* ^= change_mask;
-}
-
 /// Returns pointer to the currently active knights field.
 pub fn active_knights(self: *Board) *u64 {
     if (self.white_active) {
@@ -89,15 +159,6 @@ pub fn active_knights(self: *Board) *u64 {
     } else {
         return &self.black_knight;
     }
-}
-
-/// Moves a knight on the active side from the old square to the new square.
-pub fn move_knight(self: *Board, old_square: u64, new_square: u64) void {
-    std.debug.assert(self.active_knights().* & old_square != 0);
-
-    const change_mask = old_square ^ new_square;
-    self.active_knights().* ^= change_mask;
-    self.active_occupied().* ^= change_mask;
 }
 
 /// Returns the starting board with all pieces.
