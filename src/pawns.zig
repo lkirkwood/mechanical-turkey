@@ -68,7 +68,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         take_square = moves.move_inbounds_horizontally(new_square.?, 1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
-            move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            _ = move_board.move_piece(move_board.active_pawns(), square, take_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
             };
@@ -78,7 +78,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         take_square = moves.move_inbounds_horizontally(new_square.?, -1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
-            move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            _ = move_board.move_piece(move_board.active_pawns(), square, take_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
             };
@@ -90,7 +90,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
         // move forward if square free
         move_board = board;
-        move_board.move_piece(move_board.active_pawns(), square, new_square.?);
+        _ = move_board.move_piece(move_board.active_pawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
@@ -107,7 +107,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         move_board = board;
-        move_board.move_piece(move_board.active_pawns(), square, new_square.?);
+        _ = move_board.move_piece(move_board.active_pawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
@@ -169,7 +169,7 @@ test "pawn moves after kings pawn opening" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x1000000000);
+    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x1000000000);
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
@@ -194,7 +194,7 @@ test "pawn moves dont collide" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x10000000);
+    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x10000000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
@@ -220,7 +220,7 @@ test "pawn moves dont skip over" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x100000);
+    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x100000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);

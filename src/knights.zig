@@ -15,7 +15,7 @@ const knight_move_shifts = [8][2]i6{ .{ 8, -2 }, .{ 16, -1 }, .{ 16, 1 }, .{ 8, 
 /// Returns the board after all possible knight moves.
 pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const knights = @constCast(&board).active_knights().*;
-    const occupied = @constCast(&board).active_occupied().*;
+    const active_occupied = @constCast(&board).active_occupied().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
     var move_board: Board = undefined;
@@ -35,13 +35,12 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
             }
 
             new_square = moves.move_inbounds_horizontally(new_square.?, shifts[1]);
-            if (new_square == null or new_square.? & occupied != 0) {
+            if (new_square == null or new_square.? & active_occupied != 0) {
                 continue;
             }
 
             move_board = board;
-            move_board.move_piece(move_board.active_knights(), square, new_square.?);
-
+            _ = move_board.move_piece(move_board.active_knights(), square, new_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating knight moves. OOM?", .{});
             };
@@ -88,7 +87,7 @@ test "knight moves queens pawn gone" {
 
     var starting_board = Board.starting_board();
     // move white queens pawn out of the way
-    starting_board.move_piece(starting_board.active_pawns(), 0x8000000000000, 0x800000000);
+    _ = starting_board.move_piece(starting_board.active_pawns(), 0x8000000000000, 0x800000000);
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 

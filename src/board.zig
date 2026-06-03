@@ -68,7 +68,7 @@ pub fn inactive_occupied(self: *Board) *u64 {
 
 /// Moves a piece on the active side from the old square to the new square.
 /// Returns the piece taken, if any.
-pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) void {
+pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) ?Piece {
     std.debug.assert(piece_field.* & old_square & self.active_occupied().* != 0);
 
     const change_mask = old_square ^ new_square;
@@ -76,8 +76,9 @@ pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: 
     self.active_occupied().* ^= change_mask;
 
     if (self.inactive_occupied().* & new_square != 0) {
-        // TODO evaluate if we want this ever
-        _ = self.take(new_square);
+        return self.take(new_square);
+    } else {
+        return null;
     }
 }
 
