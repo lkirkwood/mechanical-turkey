@@ -11,9 +11,21 @@ const black_pawn_starts = 0xff00;
 const white_pawn_starts = 0xff000000000000;
 
 /// Returns the board after all possible pawn moves.
+///
+/// This is a long function but its pretty simple.
+/// For every square, if it has an active pawn:
+/// + Check if next square is free.
+/// + Take left and right if possible.
+/// + Move forward if possible.
+/// + Check if current square is a starting pawn square.
+/// + Double move if possible.
+///
+/// TODO promotions, en passant
 pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const pawns = @constCast(&board).active_pawns().*;
-    const occupied = @constCast(&board).active_occupied().* ^ @constCast(&board).inactive_occupied().*;
+    const active_occupied = @constCast(&board).active_occupied().*;
+    const inactive_occupied = @constCast(&board).inactive_occupied().*;
+    const occupied = active_occupied ^ inactive_occupied;
 
     // Bit shift for a "forward one square" move.
     const forward_one_square_bshift: i6 = blk: {
@@ -35,6 +47,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     var move_board: Board = undefined;
     var move_boards: std.ArrayList(Board) = .empty;
     var new_square: ?u64 = null;
+    var take_square: ?u64 = null;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
         const square = moves.one_u64 << idx;
@@ -44,34 +57,57 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
             continue;
         }
 
-        // check move "forward" one square is valid
+        // check move forward one square is valid
+        // If at the end of the board, can't move at all.
         new_square = moves.move_inbounds_vertically(square, forward_one_square_bshift);
-        if (new_square == null or occupied & new_square.? != 0) {
+        if (new_square == null) {
             continue;
         }
 
-        // copy board, erase old pawn, place new pawn
-        move_board = board;
-        move_board.move_pawn(square, new_square.?);
+        // take left if valid
+        take_square = moves.move_inbounds_horizontally(new_square.?, 1);
+        if (take_square != null and inactive_occupied & take_square.? != 0) {
+            move_board = board;
+            move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            move_boards.append(alloc, move_board) catch {
+                std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
+            };
+        }
 
+        // take right if valid
+        take_square = moves.move_inbounds_horizontally(new_square.?, -1);
+        if (take_square != null and inactive_occupied & take_square.? != 0) {
+            move_board = board;
+            move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            move_boards.append(alloc, move_board) catch {
+                std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
+            };
+        }
+
+        if (new_square.? & occupied != 0) {
+            continue;
+        }
+
+        // move forward if square free
+        move_board = board;
+        move_board.move_piece(move_board.active_pawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
 
-        // if square is a starting square
+        // if square is a starting square try move twice
         if (start_squares & square == 0) {
             continue;
         }
 
-        // check move "forward" two squares is valid
         new_square = moves.move_inbounds_vertically(new_square.?, forward_one_square_bshift);
         if (new_square == null or occupied & new_square.? != 0) {
+            // TODO create promotion boards here
             continue;
         }
 
         move_board = board;
-        move_board.move_pawn(square, new_square.?);
-
+        move_board.move_piece(move_board.active_pawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
@@ -133,7 +169,7 @@ test "pawn moves after kings pawn opening" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_pawn(0x10000000000000, 0x1000000000);
+    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x1000000000);
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
@@ -158,7 +194,7 @@ test "pawn moves dont collide" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_pawn(0x10000000000000, 0x10000000);
+    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x10000000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
@@ -184,7 +220,7 @@ test "pawn moves dont skip over" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.move_pawn(0x10000000000000, 0x100000);
+    starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x100000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
