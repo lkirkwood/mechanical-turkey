@@ -152,16 +152,57 @@ test "knight moves empty board" {
 // . . + . + . . .
 // . . . . . . . .
 test "knight moves adversarial placement" {
-    var boards_string_buf: std.ArrayList(u8) = .empty;
-    defer boards_string_buf.deinit(test_alloc);
-
     var starting_board = Board{};
+
     // place knight on d4
     starting_board.white_knight ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
     // place pieces on all target squares
+    starting_board.white_pawn ^= 0x14220022140000;
     starting_board.white_occupied ^= 0x14220022140000;
+
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
     try expect_eq(0, knight_move_boards.items.len);
+}
+
+// . . . . . . . .
+// . . . . . . . .
+// . . * . * . . .
+// . * . . . * . .
+// . . . N . . . .
+// . * . . . * . .
+// . . * . * . . .
+// . . . . . . . .
+test "knight moves tasty placement of enemies" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    var starting_board = Board{};
+
+    // place knight on d4
+    starting_board.white_knight ^= 0x800000000;
+    starting_board.white_occupied ^= 0x800000000;
+    // place pieces on all target squares
+    starting_board.black_pawn ^= 0x14220022140000;
+    starting_board.black_occupied ^= 0x14220022140000;
+
+    var knight_move_boards = knight_moves(test_alloc, starting_board);
+    defer knight_move_boards.deinit(test_alloc);
+
+    for (knight_move_boards.items) |board| {
+        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+    }
+
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/knight_moves_tasty", .{});
+    defer boards_file.close(test_io);
+
+    var boards_file_buf: [4096]u8 = undefined;
+    const boards_file_bytes = try boards_file.readPositionalAll(test_io, &boards_file_buf, 0);
+    try expect(boards_file_bytes != 0);
+
+    for (0..boards_file_bytes) |idx| {
+        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+    }
 }
