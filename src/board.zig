@@ -16,122 +16,140 @@ const one_u64: u64 = 1;
 /// 3 |. . . . . . . .
 /// 2 |P P P P P P P P
 /// 1 |R N B Q K B N R
-pub const Board = struct {
-    white_pawn: u64 = 0,
-    white_rook: u64 = 0,
-    white_bishop: u64 = 0,
-    white_knight: u64 = 0,
-    white_king: u64 = 0,
-    white_queen: u64 = 0,
-    /// Squares the white king can castle onto.
-    white_castling: u64 = 0,
+pub const Board = @This();
 
-    black_pawn: u64 = 0,
-    black_rook: u64 = 0,
-    black_bishop: u64 = 0,
-    black_knight: u64 = 0,
-    black_king: u64 = 0,
-    black_queen: u64 = 0,
-    /// Squares the black king can castle onto.
-    black_castling: u64 = 0,
+white_pawn: u64 = 0,
+white_rook: u64 = 0,
+white_bishop: u64 = 0,
+white_knight: u64 = 0,
+white_king: u64 = 0,
+white_queen: u64 = 0,
+/// Squares the white king can castle onto.
+white_castling: u64 = 0,
 
-    en_passant: u64 = 0,
+black_pawn: u64 = 0,
+black_rook: u64 = 0,
+black_bishop: u64 = 0,
+black_knight: u64 = 0,
+black_king: u64 = 0,
+black_queen: u64 = 0,
+/// Squares the black king can castle onto.
+black_castling: u64 = 0,
 
-    occupied_squares: u64 = 0,
-    white_active: bool = true,
-    halfmove_clock: u8 = 0,
-    fullmoves: u16 = 0,
+en_passant: u64 = 0,
 
-    /// Returns pointer to the currently active pawns field.
-    pub fn active_pawns(self: *Board) *u64 {
-        if (self.white_active) {
-            return &self.white_pawn;
-        } else {
-            return &self.black_pawn;
-        }
+occupied_squares: u64 = 0,
+white_active: bool = true,
+halfmove_clock: u8 = 0,
+fullmoves: u16 = 0,
+
+/// Returns pointer to the currently active pawns field.
+pub fn active_pawns(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_pawn;
+    } else {
+        return &self.black_pawn;
     }
+}
 
-    /// Returns pointer to the currently active pawns field.
-    pub fn const_active_pawns(self: *const Board) *const u64 {
-        if (self.white_active) {
-            return &self.white_pawn;
-        } else {
-            return &self.black_pawn;
-        }
+/// Returns pointer to the currently active pawns field.
+pub fn const_active_pawns(self: *const Board) *const u64 {
+    if (self.white_active) {
+        return &self.white_pawn;
+    } else {
+        return &self.black_pawn;
     }
+}
 
-    pub fn starting_board() Board {
-        return Board{
-            .white_pawn = 0xff000000000000,
-            .white_bishop = 0x2400000000000000,
-            .white_knight = 0x4200000000000000,
-            .white_rook = 0x8100000000000000,
-            .white_king = 0x1000000000000000,
-            .white_queen = 0x800000000000000,
-            .white_castling = 0x4400000000000000,
-
-            .black_pawn = 0xff00,
-            .black_bishop = 0x24,
-            .black_knight = 0x42,
-            .black_rook = 0x81,
-            .black_king = 0x10,
-            .black_queen = 0x8,
-            .black_castling = 0x44,
-
-            .occupied_squares = 0xffff00000000ffff,
-            .fullmoves = 1,
-        };
+/// Returns pointer to the currently active knights field.
+pub fn active_knights(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_knight;
+    } else {
+        return &self.black_knight;
     }
+}
 
-    /// TODO add rank and file labels
-    pub fn to_string(self: *const Board) [128]u8 {
-        var outstr = [_]u8{0} ** 128;
+/// Returns pointer to the currently active knights field.
+pub fn const_active_knights(self: *const Board) *const u64 {
+    if (self.white_active) {
+        return &self.white_knight;
+    } else {
+        return &self.black_knight;
+    }
+}
 
-        var square: u6 = 0;
-        for (0..128) |idx| {
-            if (idx % 2 == 1) {
-                if (idx % 16 == 15) {
-                    outstr[idx] = '\n';
-                } else {
-                    outstr[idx] = ' ';
-                }
-                continue;
-            }
+pub fn starting_board() Board {
+    return Board{
+        .white_pawn = 0xff000000000000,
+        .white_bishop = 0x2400000000000000,
+        .white_knight = 0x4200000000000000,
+        .white_rook = 0x8100000000000000,
+        .white_king = 0x1000000000000000,
+        .white_queen = 0x800000000000000,
+        .white_castling = 0x4400000000000000,
 
-            defer square +%= 1;
-            const piece_pos = (one_u64 << square);
-            if (self.white_pawn & piece_pos > 0) {
-                outstr[idx] = 'P';
-            } else if (self.white_rook & piece_pos > 0) {
-                outstr[idx] = 'R';
-            } else if (self.white_bishop & piece_pos > 0) {
-                outstr[idx] = 'B';
-            } else if (self.white_knight & piece_pos > 0) {
-                outstr[idx] = 'N';
-            } else if (self.white_king & piece_pos > 0) {
-                outstr[idx] = 'K';
-            } else if (self.white_queen & piece_pos > 0) {
-                outstr[idx] = 'Q';
-            } else if (self.black_pawn & piece_pos > 0) {
-                outstr[idx] = 'p';
-            } else if (self.black_rook & piece_pos > 0) {
-                outstr[idx] = 'r';
-            } else if (self.black_bishop & piece_pos > 0) {
-                outstr[idx] = 'b';
-            } else if (self.black_knight & piece_pos > 0) {
-                outstr[idx] = 'n';
-            } else if (self.black_king & piece_pos > 0) {
-                outstr[idx] = 'k';
-            } else if (self.black_queen & piece_pos > 0) {
-                outstr[idx] = 'q';
+        .black_pawn = 0xff00,
+        .black_bishop = 0x24,
+        .black_knight = 0x42,
+        .black_rook = 0x81,
+        .black_king = 0x10,
+        .black_queen = 0x8,
+        .black_castling = 0x44,
+
+        .occupied_squares = 0xffff00000000ffff,
+        .fullmoves = 1,
+    };
+}
+
+/// TODO add rank and file labels
+pub fn to_string(self: *const Board) [128]u8 {
+    var outstr = [_]u8{0} ** 128;
+
+    var square: u6 = 0;
+    for (0..128) |idx| {
+        if (idx % 2 == 1) {
+            if (idx % 16 == 15) {
+                outstr[idx] = '\n';
             } else {
-                outstr[idx] = '.';
+                outstr[idx] = ' ';
             }
+            continue;
         }
 
-        return outstr;
+        defer square +%= 1;
+        const piece_pos = (one_u64 << square);
+        if (self.white_pawn & piece_pos > 0) {
+            outstr[idx] = 'P';
+        } else if (self.white_rook & piece_pos > 0) {
+            outstr[idx] = 'R';
+        } else if (self.white_bishop & piece_pos > 0) {
+            outstr[idx] = 'B';
+        } else if (self.white_knight & piece_pos > 0) {
+            outstr[idx] = 'N';
+        } else if (self.white_king & piece_pos > 0) {
+            outstr[idx] = 'K';
+        } else if (self.white_queen & piece_pos > 0) {
+            outstr[idx] = 'Q';
+        } else if (self.black_pawn & piece_pos > 0) {
+            outstr[idx] = 'p';
+        } else if (self.black_rook & piece_pos > 0) {
+            outstr[idx] = 'r';
+        } else if (self.black_bishop & piece_pos > 0) {
+            outstr[idx] = 'b';
+        } else if (self.black_knight & piece_pos > 0) {
+            outstr[idx] = 'n';
+        } else if (self.black_king & piece_pos > 0) {
+            outstr[idx] = 'k';
+        } else if (self.black_queen & piece_pos > 0) {
+            outstr[idx] = 'q';
+        } else {
+            outstr[idx] = '.';
+        }
     }
-};
+
+    return outstr;
+}
 
 /// Mutates board by placing "piece" on "square".
 fn place_piece(piece: u8, square: u6, board: *Board) void {

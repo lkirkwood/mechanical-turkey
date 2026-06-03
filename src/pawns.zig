@@ -4,7 +4,7 @@ const expect_eq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 
-const Board = @import("board.zig").Board;
+const Board = @import("board.zig");
 const moves = @import("moves.zig");
 
 const black_pawn_starts = 0xff00;
