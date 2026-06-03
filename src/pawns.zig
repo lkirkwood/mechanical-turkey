@@ -31,9 +31,9 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
     };
 
+    var move_board: Board = undefined;
     var move_boards: std.ArrayList(Board) = .empty;
     var new_square: ?u64 = null;
-    var squares_mask: u64 = 0;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
         const square = moves.one_u64 << idx;
@@ -50,10 +50,8 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         // copy board, erase old pawn, place new pawn
-        var move_board = board;
-        squares_mask = square ^ new_square.?;
-        move_board.active_pawns().* ^= squares_mask;
-        move_board.occupied_squares ^= squares_mask;
+        move_board = board;
+        move_board.move_pawn(square, new_square.?);
 
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
@@ -71,9 +69,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         move_board = board;
-        squares_mask = square ^ new_square.?;
-        move_board.active_pawns().* ^= squares_mask;
-        move_board.occupied_squares ^= squares_mask;
+        move_board.move_pawn(square, new_square.?);
 
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});

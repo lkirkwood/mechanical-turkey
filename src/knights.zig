@@ -17,8 +17,8 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
     const knights = @constCast(&board).active_knights().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
+    var move_board: Board = undefined;
     var new_square: ?u64 = 0;
-    var squares_mask: u64 = 0;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
         const square = moves.one_u64 << idx;
@@ -38,10 +38,8 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
                 continue;
             }
 
-            var move_board = board;
-            squares_mask = square ^ new_square.?;
-            move_board.active_knights().* ^= squares_mask;
-            move_board.occupied_squares ^= squares_mask;
+            move_board = board;
+            move_board.move_knight(square, new_square.?);
 
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating knight moves. OOM?", .{});

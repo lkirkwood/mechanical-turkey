@@ -16,6 +16,8 @@ const one_u64: u64 = 1;
 /// 3 |. . . . . . . .
 /// 2 |P P P P P P P P
 /// 1 |R N B Q K B N R
+///
+/// Weighs roughly 140 bytes.
 pub const Board = @This();
 
 white_pawn: u64 = 0,
@@ -52,6 +54,15 @@ pub fn active_pawns(self: *Board) *u64 {
     }
 }
 
+/// Moves a pawn on the active side from the old square to the new square.
+pub fn move_pawn(self: *Board, old_square: u64, new_square: u64) void {
+    std.debug.assert(self.active_pawns().* & old_square != 0);
+
+    const change_mask = old_square ^ new_square;
+    self.active_pawns().* ^= change_mask;
+    self.occupied_squares ^= change_mask;
+}
+
 /// Returns pointer to the currently active knights field.
 pub fn active_knights(self: *Board) *u64 {
     if (self.white_active) {
@@ -59,6 +70,15 @@ pub fn active_knights(self: *Board) *u64 {
     } else {
         return &self.black_knight;
     }
+}
+
+/// Moves a knight on the active side from the old square to the new square.
+pub fn move_knight(self: *Board, old_square: u64, new_square: u64) void {
+    std.debug.assert(self.active_knights().* & old_square != 0);
+
+    const change_mask = old_square ^ new_square;
+    self.active_knights().* ^= change_mask;
+    self.occupied_squares ^= change_mask;
 }
 
 /// Returns the starting board with all pieces.
