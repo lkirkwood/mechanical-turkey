@@ -3,6 +3,7 @@ const expect = std.testing.expect;
 const expect_eq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
+const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("board.zig");
 const bitfield_to_string = Board.bitfield_to_string;
@@ -59,6 +60,7 @@ test "knight moves starting board" {
 
     for (knight_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/knight_moves", .{});
@@ -93,6 +95,7 @@ test "knight moves queens pawn gone" {
 
     for (knight_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/knight_moves_queens_pawn", .{});
@@ -128,6 +131,7 @@ test "knight moves empty board" {
 
     for (knight_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/knight_moves_empty_board", .{});
@@ -192,6 +196,7 @@ test "knight moves tasty placement of enemies" {
 
     for (knight_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/knight_moves_tasty", .{});

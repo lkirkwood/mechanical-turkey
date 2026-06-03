@@ -3,6 +3,7 @@ const expect = std.testing.expect;
 const expect_eq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
+const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("board.zig");
 const moves = @import("moves.zig");
@@ -125,6 +126,7 @@ test "pawn moves starting board" {
 
     for (pawn_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/pawn_moves", .{});
@@ -150,6 +152,7 @@ test "pawn moves starting board black moves" {
 
     for (pawn_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/pawn_moves_black", .{});
@@ -175,6 +178,7 @@ test "pawn moves after kings pawn opening" {
 
     for (pawn_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/pawn_moves_kings_pawn", .{});
@@ -201,6 +205,7 @@ test "pawn moves dont collide" {
 
     for (pawn_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/pawn_moves_dont_collide", .{});
@@ -227,6 +232,7 @@ test "pawn moves dont skip over" {
 
     for (pawn_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/pawn_moves_dont_skip_over", .{});
