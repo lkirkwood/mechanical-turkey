@@ -501,3 +501,30 @@ test "reverse bongcloud castling" {
 
     try expect_eq_deep(expected_board, actual_board);
 }
+
+/// Debug function for printing a bitfield in the same format as a board.
+pub fn bitfield_to_string(field: u64) [128]u8 {
+    var outstr = [_]u8{0} ** 128;
+
+    var square: u6 = 0;
+    for (0..128) |idx| {
+        if (idx % 2 == 1) {
+            if (idx % 16 == 15) {
+                outstr[idx] = '\n';
+            } else {
+                outstr[idx] = ' ';
+            }
+            continue;
+        }
+
+        defer square +%= 1;
+        const pos = (one_u64 << square);
+        if (field & pos != 0) {
+            outstr[idx] = '+';
+        } else {
+            outstr[idx] = '.';
+        }
+    }
+
+    return outstr;
+}
