@@ -13,6 +13,7 @@ const white_pawn_starts = 0xff000000000000;
 /// Returns the board after all possible pawn moves.
 pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const pawns = @constCast(&board).active_pawns().*;
+    const occupied = @constCast(&board).active_occupied().* ^ @constCast(&board).inactive_occupied().*;
 
     // Bit shift for a "forward one square" move.
     const forward_one_square_bshift: i6 = blk: {
@@ -45,7 +46,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
         // check move "forward" one square is valid
         new_square = moves.move_inbounds_vertically(square, forward_one_square_bshift);
-        if (new_square == null or board.occupied_squares & new_square.? != 0) {
+        if (new_square == null or occupied & new_square.? != 0) {
             continue;
         }
 
@@ -64,7 +65,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
         // check move "forward" two squares is valid
         new_square = moves.move_inbounds_vertically(new_square.?, forward_one_square_bshift);
-        if (new_square == null or board.occupied_squares & new_square.? != 0) {
+        if (new_square == null or occupied & new_square.? != 0) {
             continue;
         }
 
@@ -132,8 +133,7 @@ test "pawn moves after kings pawn opening" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.white_pawn ^= 0x10001000000000;
-    starting_board.occupied_squares ^= 0x10001000000000;
+    starting_board.move_pawn(0x10000000000000, 0x1000000000);
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
@@ -158,8 +158,7 @@ test "pawn moves dont collide" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.white_pawn ^= 0x10000010000000;
-    starting_board.occupied_squares ^= 0x10000010000000;
+    starting_board.move_pawn(0x10000000000000, 0x10000000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
@@ -185,8 +184,7 @@ test "pawn moves dont skip over" {
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board.starting_board();
-    starting_board.white_pawn ^= 0x10000000100000;
-    starting_board.occupied_squares ^= 0x10000000100000;
+    starting_board.move_pawn(0x10000000000000, 0x100000);
     starting_board.white_active = false;
     var pawn_move_boards = pawn_moves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);

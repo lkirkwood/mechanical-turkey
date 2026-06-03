@@ -26,6 +26,7 @@ white_bishop: u64 = 0,
 white_knight: u64 = 0,
 white_king: u64 = 0,
 white_queen: u64 = 0,
+white_occupied: u64 = 0,
 /// Squares the white king can castle onto.
 white_castling: u64 = 0,
 
@@ -35,15 +36,33 @@ black_bishop: u64 = 0,
 black_knight: u64 = 0,
 black_king: u64 = 0,
 black_queen: u64 = 0,
+black_occupied: u64 = 0,
 /// Squares the black king can castle onto.
 black_castling: u64 = 0,
 
 en_passant: u64 = 0,
 
-occupied_squares: u64 = 0,
 white_active: bool = true,
 halfmove_clock: u8 = 0,
 fullmoves: u16 = 0,
+
+/// Returns pointer to the currently active occupied squares field.
+pub fn active_occupied(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_occupied;
+    } else {
+        return &self.black_occupied;
+    }
+}
+
+/// Returns pointer to the currently inactive occupied squares field.
+pub fn inactive_occupied(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_occupied;
+    } else {
+        return &self.white_occupied;
+    }
+}
 
 /// Returns pointer to the currently active pawns field.
 pub fn active_pawns(self: *Board) *u64 {
@@ -60,7 +79,7 @@ pub fn move_pawn(self: *Board, old_square: u64, new_square: u64) void {
 
     const change_mask = old_square ^ new_square;
     self.active_pawns().* ^= change_mask;
-    self.occupied_squares ^= change_mask;
+    self.active_occupied().* ^= change_mask;
 }
 
 /// Returns pointer to the currently active knights field.
@@ -78,7 +97,7 @@ pub fn move_knight(self: *Board, old_square: u64, new_square: u64) void {
 
     const change_mask = old_square ^ new_square;
     self.active_knights().* ^= change_mask;
-    self.occupied_squares ^= change_mask;
+    self.active_occupied().* ^= change_mask;
 }
 
 /// Returns the starting board with all pieces.
@@ -91,6 +110,7 @@ pub fn starting_board() Board {
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x4400000000000000,
+        .white_occupied = 0xffff000000000000,
 
         .black_pawn = 0xff00,
         .black_bishop = 0x24,
@@ -99,8 +119,8 @@ pub fn starting_board() Board {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0xffff,
 
-        .occupied_squares = 0xffff00000000ffff,
         .fullmoves = 1,
     };
 }

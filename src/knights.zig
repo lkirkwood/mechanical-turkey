@@ -15,6 +15,7 @@ const knight_move_shifts = [8][2]i6{ .{ 8, -2 }, .{ 16, -1 }, .{ 16, 1 }, .{ 8, 
 /// Returns the board after all possible knight moves.
 pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const knights = @constCast(&board).active_knights().*;
+    const occupied = @constCast(&board).active_occupied().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
     var move_board: Board = undefined;
@@ -34,7 +35,7 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
             }
 
             new_square = moves.move_inbounds_horizontally(new_square.?, shifts[1]);
-            if (new_square == null or new_square.? & board.occupied_squares != 0) {
+            if (new_square == null or new_square.? & occupied != 0) {
                 continue;
             }
 
@@ -87,8 +88,7 @@ test "knight moves queens pawn gone" {
 
     var starting_board = Board.starting_board();
     // move white queens pawn out of the way
-    starting_board.white_pawn ^= 0x8000800000000;
-    starting_board.occupied_squares ^= 0x8000800000000;
+    starting_board.move_pawn(0x8000000000000, 0x800000000);
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
@@ -123,7 +123,6 @@ test "knight moves empty board" {
     var starting_board = Board{};
     // place knight on d4
     starting_board.white_knight ^= 0x800000000;
-    starting_board.occupied_squares ^= 0x800000000;
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
@@ -158,9 +157,8 @@ test "knight moves adversarial placement" {
     var starting_board = Board{};
     // place knight on d4
     starting_board.white_knight ^= 0x800000000;
-    starting_board.occupied_squares ^= 0x800000000;
     // place pieces on all target squares
-    starting_board.occupied_squares ^= 0x14220022140000;
+    starting_board.white_occupied ^= 0x14220022140000;
     var knight_move_boards = knight_moves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
