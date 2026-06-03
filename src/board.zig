@@ -189,6 +189,15 @@ pub fn active_queens(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently active kings field.
+pub fn active_kings(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.white_king;
+    } else {
+        return &self.black_king;
+    }
+}
+
 /// Returns the starting board with all pieces.
 pub fn starting_board() Board {
     return Board{
