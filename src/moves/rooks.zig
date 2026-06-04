@@ -5,10 +5,11 @@ const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-const Board = @import("board.zig");
+const Board = @import("../board.zig");
 const bitfield_to_string = Board.bitfield_to_string;
-const moves = @import("moves.zig");
+const moves = @import("inbounds.zig");
 
+const one_u64: u64 = 1;
 const rook_move_shifts = [4]i5{ 1, -1, 8, -8 };
 
 pub fn rook_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
@@ -21,7 +22,7 @@ pub fn rook_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
-        const square = moves.one_u64 << idx;
+        const square = one_u64 << idx;
 
         if (rooks & square == 0) {
             continue;

@@ -5,15 +5,16 @@ const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-const Board = @import("board.zig");
+const Board = @import("../board.zig");
 const bitfield_to_string = Board.bitfield_to_string;
-const moves = @import("moves.zig");
+const moves = @import("inbounds.zig");
 
-const king_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
-const king_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
+const one_u64: u64 = 1;
+const queen_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
+const queen_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
-pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const kings = @constCast(&board).active_kings().*;
+pub fn queen_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+    const queens = @constCast(&board).active_queens().*;
     const active_occupied = @constCast(&board).active_occupied().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
@@ -22,13 +23,13 @@ pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
-        const square = moves.one_u64 << idx;
+        const square = one_u64 << idx;
 
-        if (kings & square == 0) {
+        if (queens & square == 0) {
             continue;
         }
 
-        for (king_move_cardinal_shifts) |shift| {
+        for (queen_move_cardinal_shifts) |shift| {
             var move_inbounds: *const fn (u64, i7) ?u64 = undefined;
             if (@abs(shift) == 1) {
                 move_inbounds = &moves.move_inbounds_horizontally;
@@ -37,75 +38,96 @@ pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
             }
 
             new_square = move_inbounds(square, shift);
-            if (new_square == null or new_square.? & active_occupied != 0) {
-                continue;
-            }
 
-            move_board = board;
-            _ = move_board.move_piece(move_board.active_kings(), square, new_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
-            };
+            while (new_square != null) {
+                if (new_square.? & active_occupied != 0) {
+                    break;
+                }
+
+                move_board = board;
+                const taken_piece = move_board.move_piece(move_board.active_queens(), square, new_square.?);
+                move_boards.append(alloc, move_board) catch {
+                    std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
+                };
+
+                if (taken_piece != null) {
+                    break;
+                }
+
+                new_square = move_inbounds(new_square.?, shift);
+            }
         }
 
-        for (king_move_diagonal_shifts) |shift| {
+        for (queen_move_diagonal_shifts) |shift| {
             new_square = moves.move_inbounds_vertically(square, shift[0]);
             if (new_square == null) {
                 continue;
             }
             new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
 
-            if (new_square == null or new_square.? & active_occupied != 0) {
-                continue;
-            }
+            while (new_square != null) {
+                if (new_square.? & active_occupied != 0) {
+                    break;
+                }
 
-            move_board = board;
-            _ = move_board.move_piece(move_board.active_kings(), square, new_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
-            };
+                move_board = board;
+                const taken_piece = move_board.move_piece(move_board.active_queens(), square, new_square.?);
+                move_boards.append(alloc, move_board) catch {
+                    std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
+                };
+
+                if (taken_piece != null) {
+                    break;
+                }
+
+                new_square = moves.move_inbounds_vertically(new_square.?, shift[0]);
+                if (new_square == null) {
+                    break;
+                }
+                new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
+            }
         }
     }
 
     return move_boards;
 }
 
-test "king moves starting board" {
+test "queen moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var king_move_boards = king_moves(test_alloc, Board.starting_board());
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, Board.starting_board());
+    defer queen_move_boards.deinit(test_alloc);
 
-    try expect_eq(0, king_move_boards.items.len);
+    try expect_eq(0, queen_move_boards.items.len);
 }
 
 // . . . . . . . .
 // . . . . . . . .
 // . . . . . . . .
 // . . . . . . . .
-// . . . K . . . .
+// . . . Q . . . .
 // . . . . . . . .
 // . . . . . . . .
 // . . . . . . . .
-test "king moves empty board" {
+test "queen moves empty board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board{};
-    // place king
-    starting_board.white_king ^= 0x800000000;
+    // place queen
+    starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    defer queen_move_boards.deinit(test_alloc);
 
-    for (king_move_boards.items) |board| {
+    for (queen_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
-    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/king_moves_empty", .{});
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/queen_moves_empty", .{});
     defer boards_file.close(test_io);
 
     var boards_file_buf: [4096]u8 = undefined;
@@ -121,31 +143,31 @@ test "king moves empty board" {
 // . . . p . . . .
 // . . . . . . . .
 // . . . . . . . .
-// p . . K . p . .
+// p . . Q . p . .
 // . . . p . . . .
 // . . . . . . . .
 // . . . . . . . .
-test "king moves take pieces cardinal" {
+test "queen moves take pieces cardinal" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board{};
-    // place king
-    starting_board.white_king ^= 0x800000000;
+    // place queen
+    starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
     // place pawns
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    defer queen_move_boards.deinit(test_alloc);
 
-    for (king_move_boards.items) |board| {
+    for (queen_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
-    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/king_moves_take_pieces_cardinal", .{});
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/queen_moves_take_pieces_cardinal", .{});
     defer boards_file.close(test_io);
 
     var boards_file_buf: [4096]u8 = undefined;
@@ -161,31 +183,31 @@ test "king moves take pieces cardinal" {
 // p . . . . . p .
 // . . . . . . . .
 // . . . . . . . .
-// . . . K . . . .
+// . . . Q . . . .
 // . . p . . . . .
 // . . . . . p . .
 // . . . . . . . .
-test "king moves take pieces diagonal" {
+test "queen moves take pieces diagonal" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board{};
-    // place king
-    starting_board.white_king ^= 0x800000000;
+    // place queen
+    starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
     // place pawns
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    defer queen_move_boards.deinit(test_alloc);
 
-    for (king_move_boards.items) |board| {
+    for (queen_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
-    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/king_moves_take_pieces_diagonal", .{});
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/queen_moves_take_pieces_diagonal", .{});
     defer boards_file.close(test_io);
 
     var boards_file_buf: [4096]u8 = undefined;
@@ -201,17 +223,17 @@ test "king moves take pieces diagonal" {
 // . . . p . . . .
 // . . . . . . . .
 // . . . . . . . .
-// p . . K . P . .
+// p . . Q . P . .
 // . . . P . . . .
 // . . . . . . . .
 // . . . . . . . .
-test "king moves blocked by friendly cardinal" {
+test "queen moves blocked by friendly cardinal" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board{};
-    // place king
-    starting_board.white_king ^= 0x800000000;
+    // place queen
+    starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
     // place white pawns
     starting_board.white_pawn ^= 0x82000000000;
@@ -220,15 +242,15 @@ test "king moves blocked by friendly cardinal" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    defer queen_move_boards.deinit(test_alloc);
 
-    for (king_move_boards.items) |board| {
+    for (queen_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
-    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/king_moves_blocked_cardinal", .{});
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/queen_moves_blocked_cardinal", .{});
     defer boards_file.close(test_io);
 
     var boards_file_buf: [4096]u8 = undefined;
@@ -244,17 +266,17 @@ test "king moves blocked by friendly cardinal" {
 // p . . . . . p .
 // . . . . . . . .
 // . . . . . . . .
-// . . . K . . . .
+// . . . Q . . . .
 // . . P . . . . .
 // . . . . . P . .
 // . . . . . . . .
-test "king moves blocked by friendly diagonal" {
+test "queen moves blocked by friendly diagonal" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
     var starting_board = Board{};
-    // place king
-    starting_board.white_king ^= 0x800000000;
+    // place queen
+    starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
     // place white pawns
     starting_board.white_pawn ^= 0x20040000000000;
@@ -263,15 +285,15 @@ test "king moves blocked by friendly diagonal" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
-    defer king_move_boards.deinit(test_alloc);
+    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    defer queen_move_boards.deinit(test_alloc);
 
-    for (king_move_boards.items) |board| {
+    for (queen_move_boards.items) |board| {
         try boards_string_buf.appendSlice(test_alloc, &board.to_string());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
-    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/king_moves_blocked_diagonal", .{});
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/queen_moves_blocked_diagonal", .{});
     defer boards_file.close(test_io);
 
     var boards_file_buf: [4096]u8 = undefined;

@@ -5,9 +5,10 @@ const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-const Board = @import("board.zig");
-const moves = @import("moves.zig");
+const Board = @import("../board.zig");
+const moves = @import("inbounds.zig");
 
+const one_u64: u64 = 1;
 const black_pawn_starts = 0xff00;
 const white_pawn_starts = 0xff000000000000;
 
@@ -51,7 +52,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     var take_square: ?u64 = null;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
-        const square = moves.one_u64 << idx;
+        const square = one_u64 << idx;
 
         // if there is a pawn on that square
         if (square & pawns == 0) {

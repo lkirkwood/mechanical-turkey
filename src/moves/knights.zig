@@ -5,10 +5,11 @@ const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-const Board = @import("board.zig");
+const Board = @import("../board.zig");
 const bitfield_to_string = Board.bitfield_to_string;
-const moves = @import("moves.zig");
+const moves = @import("inbounds.zig");
 
+const one_u64: u64 = 1;
 /// Bit shifts representing ways knight can move.
 /// +8 == one square up. +1 == one square right.
 const knight_move_shifts = [8][2]i6{ .{ 8, -2 }, .{ 16, -1 }, .{ 16, 1 }, .{ 8, 2 }, .{ -8, -2 }, .{ -16, -1 }, .{ -16, 1 }, .{ -8, 2 } };
@@ -23,7 +24,7 @@ pub fn knight_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board)
     var new_square: ?u64 = 0;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
-        const square = moves.one_u64 << idx;
+        const square = one_u64 << idx;
 
         if (knights & square == 0) {
             continue;
