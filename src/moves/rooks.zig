@@ -12,6 +12,7 @@ const moves = @import("inbounds.zig");
 const one_u64: u64 = 1;
 const rook_move_shifts = [4]i5{ 1, -1, 8, -8 };
 
+/// Returns the board after all possible rook moves.
 pub fn rookMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const rooks = @constCast(&board).activeRooks().*;
     const active_occupied = @constCast(&board).activeOccupied().*;

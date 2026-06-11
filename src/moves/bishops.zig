@@ -12,6 +12,7 @@ const moves = @import("inbounds.zig");
 const one_u64: u64 = 1;
 const bishop_move_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
+/// Returns the board after all possible bishop moves.
 pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const bishops = @constCast(&board).activeBishops().*;
     const active_occupied = @constCast(&board).activeOccupied().*;

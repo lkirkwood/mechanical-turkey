@@ -13,6 +13,9 @@ const one_u64: u64 = 1;
 const king_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const king_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
+/// Returns the board after all possible king moves.
+///
+/// TODO castling
 pub fn kingMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const kings = @constCast(&board).activeKings().*;
     const active_occupied = @constCast(&board).activeOccupied().*;

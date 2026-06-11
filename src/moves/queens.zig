@@ -13,6 +13,7 @@ const one_u64: u64 = 1;
 const queen_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const queen_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
+/// Returns the board after all possible queen moves.
 pub fn queenMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
     const queens = @constCast(&board).activeQueens().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
