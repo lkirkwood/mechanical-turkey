@@ -26,6 +26,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    // main executable
+    const main_exe = b.addExecutable(.{
+        .name = "mechturkey",
+        .root_module = lib_mod,
+    });
+    b.installArtifact(main_exe);
+
     const unit_tests = b.addTest(.{
         .root_module = lib_mod,
     });
