@@ -1,21 +1,21 @@
 const std = @import("std");
 const expect = std.testing.expect;
-const expect_eq = std.testing.expectEqual;
+const expectEq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../board.zig");
-const bitfield_to_string = Board.bitfield_to_string;
+const bitfieldToString = Board.bitfieldToString;
 const moves = @import("inbounds.zig");
 
 const one_u64: u64 = 1;
 const queen_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const queen_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
-pub fn queen_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const queens = @constCast(&board).active_queens().*;
-    const active_occupied = @constCast(&board).active_occupied().*;
+pub fn queenMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+    const queens = @constCast(&board).activeQueens().*;
+    const active_occupied = @constCast(&board).activeOccupied().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
     var move_board: Board = undefined;
@@ -45,7 +45,7 @@ pub fn queen_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) 
                 }
 
                 move_board = board;
-                const taken_piece = move_board.move_piece(move_board.active_queens(), square, new_square.?);
+                const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
                 move_boards.append(alloc, move_board) catch {
                     std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
                 };
@@ -71,7 +71,7 @@ pub fn queen_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) 
                 }
 
                 move_board = board;
-                const taken_piece = move_board.move_piece(move_board.active_queens(), square, new_square.?);
+                const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
                 move_boards.append(alloc, move_board) catch {
                     std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
                 };
@@ -96,10 +96,10 @@ test "queen moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var queen_move_boards = queen_moves(test_alloc, Board.starting_board());
+    var queen_move_boards = queenMoves(test_alloc, Board.startingBoard());
     defer queen_move_boards.deinit(test_alloc);
 
-    try expect_eq(0, queen_move_boards.items.len);
+    try expectEq(0, queen_move_boards.items.len);
 }
 
 // . . . . . . . .
@@ -119,11 +119,11 @@ test "queen moves empty board" {
     starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    var queen_move_boards = queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -135,7 +135,7 @@ test "queen moves empty board" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -159,11 +159,11 @@ test "queen moves take pieces cardinal" {
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    var queen_move_boards = queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -175,7 +175,7 @@ test "queen moves take pieces cardinal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -199,11 +199,11 @@ test "queen moves take pieces diagonal" {
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    var queen_move_boards = queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -215,7 +215,7 @@ test "queen moves take pieces diagonal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -242,11 +242,11 @@ test "queen moves blocked by friendly cardinal" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    var queen_move_boards = queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -258,7 +258,7 @@ test "queen moves blocked by friendly cardinal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -285,11 +285,11 @@ test "queen moves blocked by friendly diagonal" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var queen_move_boards = queen_moves(test_alloc, starting_board);
+    var queen_move_boards = queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -301,6 +301,6 @@ test "queen moves blocked by friendly diagonal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }

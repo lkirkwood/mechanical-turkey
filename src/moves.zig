@@ -1,28 +1,28 @@
-pub const std = @import("std");
+const std = @import("std");
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const expect = std.testing.expect;
-const expect_eq = std.testing.expectEqual;
+const expectEq = std.testing.expectEqual;
 
 pub const Board = @import("board.zig");
-pub const bishop_moves = @import("moves/bishops.zig").bishop_moves;
-pub const king_moves = @import("moves/kings.zig").king_moves;
-pub const knight_moves = @import("moves/knights.zig").knight_moves;
-pub const pawn_moves = @import("moves/pawns.zig").pawn_moves;
-pub const queen_moves = @import("moves/queens.zig").queen_moves;
-pub const rook_moves = @import("moves/rooks.zig").rook_moves;
+pub const bishopMoves = @import("moves/bishops.zig").bishopMoves;
+pub const kingMoves = @import("moves/kings.zig").kingMoves;
+pub const knightMoves = @import("moves/knights.zig").knightMoves;
+pub const pawnMoves = @import("moves/pawns.zig").pawnMoves;
+pub const queenMoves = @import("moves/queens.zig").queenMoves;
+pub const rookMoves = @import("moves/rooks.zig").rookMoves;
 
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 /// Returns a lists of boards after possible moves for each piece type.
-pub fn all_moves(alloc: std.mem.Allocator, board: Board) [6]std.ArrayList(Board) {
+pub fn allMoves(alloc: std.mem.Allocator, board: Board) [6]std.ArrayList(Board) {
     return .{
-        pawn_moves(alloc, board),
-        rook_moves(alloc, board),
-        bishop_moves(alloc, board),
-        knight_moves(alloc, board),
-        king_moves(alloc, board),
-        queen_moves(alloc, board),
+        pawnMoves(alloc, board),
+        rookMoves(alloc, board),
+        bishopMoves(alloc, board),
+        knightMoves(alloc, board),
+        kingMoves(alloc, board),
+        queenMoves(alloc, board),
     };
 }
 
@@ -30,10 +30,10 @@ test "all moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var all_move_boards = all_moves(test_alloc, Board.starting_board());
+    var all_move_boards = allMoves(test_alloc, Board.startingBoard());
     for (all_move_boards, 0..) |board_list, idx| {
         for (board_list.items) |board| {
-            try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+            try boards_string_buf.appendSlice(test_alloc, &board.toString());
             try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
         }
 
@@ -48,6 +48,6 @@ test "all moves starting board" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }

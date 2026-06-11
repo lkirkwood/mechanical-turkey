@@ -49,7 +49,7 @@ fullmoves: u16 = 0,
 const Piece = enum { pawn, rook, bishop, knight, king, queen };
 
 /// Returns pointer to the currently active occupied squares field.
-pub fn active_occupied(self: *Board) *u64 {
+pub fn activeOccupied(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_occupied;
     } else {
@@ -58,7 +58,7 @@ pub fn active_occupied(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently inactive occupied squares field.
-pub fn inactive_occupied(self: *Board) *u64 {
+pub fn inactiveOccupied(self: *Board) *u64 {
     if (self.white_active) {
         return &self.black_occupied;
     } else {
@@ -68,14 +68,14 @@ pub fn inactive_occupied(self: *Board) *u64 {
 
 /// Moves a piece on the active side from the old square to the new square.
 /// Returns the piece taken, if any.
-pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) ?Piece {
-    std.debug.assert(piece_field.* & old_square & self.active_occupied().* != 0);
+pub fn movePiece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) ?Piece {
+    std.debug.assert(piece_field.* & old_square & self.activeOccupied().* != 0);
 
     const change_mask = old_square ^ new_square;
     piece_field.* ^= change_mask;
-    self.active_occupied().* ^= change_mask;
+    self.activeOccupied().* ^= change_mask;
 
-    if (self.inactive_occupied().* & new_square != 0) {
+    if (self.inactiveOccupied().* & new_square != 0) {
         return self.take(new_square);
     } else {
         return null;
@@ -85,7 +85,7 @@ pub fn move_piece(self: *Board, piece_field: *u64, old_square: u64, new_square: 
 /// Take a piece from the inactive side on the given square.
 /// Returns the taken piece type.
 pub fn take(self: *Board, square: u64) Piece {
-    std.debug.assert(self.inactive_occupied().* & square != 0);
+    std.debug.assert(self.inactiveOccupied().* & square != 0);
 
     if (self.white_active) {
         self.black_occupied ^= square;
@@ -112,7 +112,7 @@ pub fn take(self: *Board, square: u64) Piece {
 
         std.debug.panic(
             "Tried to take but found no inactive pieces? Board:\n{s}\nSquare:\n{s}",
-            .{ self.to_string(), bitfield_to_string(square) },
+            .{ self.toString(), bitfieldToString(square) },
         );
     } else {
         self.white_occupied ^= square;
@@ -139,13 +139,13 @@ pub fn take(self: *Board, square: u64) Piece {
 
         std.debug.panic(
             "Tried to take but found no inactive pieces? Board:\n{s}\nSquare:\n{s}",
-            .{ self.to_string(), bitfield_to_string(square) },
+            .{ self.toString(), bitfieldToString(square) },
         );
     }
 }
 
 /// Returns pointer to the currently active pawns field.
-pub fn active_pawns(self: *Board) *u64 {
+pub fn activePawns(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_pawn;
     } else {
@@ -154,7 +154,7 @@ pub fn active_pawns(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently active rooks field.
-pub fn active_rooks(self: *Board) *u64 {
+pub fn activeRooks(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_rook;
     } else {
@@ -163,7 +163,7 @@ pub fn active_rooks(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently active bishops field.
-pub fn active_bishops(self: *Board) *u64 {
+pub fn activeBishops(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_bishop;
     } else {
@@ -172,7 +172,7 @@ pub fn active_bishops(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently active knights field.
-pub fn active_knights(self: *Board) *u64 {
+pub fn activeKnights(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_knight;
     } else {
@@ -181,7 +181,7 @@ pub fn active_knights(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently active queens field.
-pub fn active_queens(self: *Board) *u64 {
+pub fn activeQueens(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_queen;
     } else {
@@ -190,7 +190,7 @@ pub fn active_queens(self: *Board) *u64 {
 }
 
 /// Returns pointer to the currently active kings field.
-pub fn active_kings(self: *Board) *u64 {
+pub fn activeKings(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_king;
     } else {
@@ -199,7 +199,7 @@ pub fn active_kings(self: *Board) *u64 {
 }
 
 /// Returns the starting board with all pieces.
-pub fn starting_board() Board {
+pub fn startingBoard() Board {
     return Board{
         .white_pawn = 0xff000000000000,
         .white_bishop = 0x2400000000000000,
@@ -224,7 +224,7 @@ pub fn starting_board() Board {
 }
 
 /// TODO add rank and file labels
-pub fn to_string(self: *const Board) [128]u8 {
+pub fn toString(self: *const Board) [128]u8 {
     var outstr = [_]u8{0} ** 128;
 
     var square: u6 = 0;
@@ -273,7 +273,7 @@ pub fn to_string(self: *const Board) [128]u8 {
 }
 
 /// Mutates board by placing "piece" on "square".
-fn place_piece(piece: u8, square: u6, board: *Board) void {
+fn placePiece(piece: u8, square: u6, board: *Board) void {
     switch (piece) {
         // white
         'P' => {
@@ -317,7 +317,7 @@ fn place_piece(piece: u8, square: u6, board: *Board) void {
     }
 }
 
-fn set_castling(option: u8, board: *Board) void {
+fn setCastling(option: u8, board: *Board) void {
     switch (option) {
         'K' => {
             board.white_castling ^= (one_u64 << 62);
@@ -338,7 +338,7 @@ fn set_castling(option: u8, board: *Board) void {
 /// Creates a bitboard from the ASCII coordinates of a square.
 /// File letter is the high 8 bits, rank number the low 8.
 /// Rank number is NOT the numbers 0-7, it is the ASCII characters 1-8.
-fn coords_to_bitboard(chars: u16) u64 {
+fn coordsToBitboard(chars: u16) u64 {
     const rank_u3: u3 = @truncate(chars - '1');
     const rank: u6 = 7 - rank_u3; // invert because black is on LSB rank
     const file: u3 = @truncate((chars >> 8) - 'a');
@@ -346,7 +346,7 @@ fn coords_to_bitboard(chars: u16) u64 {
     return one_u64 << file << (rank << 3);
 }
 
-pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
+pub fn fenToBoard(fen: std.ArrayList(u8)) Board {
     var board = Board{};
 
     var idx: u8 = 0;
@@ -373,7 +373,7 @@ pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
                 if (48 <= char and char <= 56) {
                     square += @intCast(char - 48);
                 } else {
-                    place_piece(char, square, &board);
+                    placePiece(char, square, &board);
                     square +%= 1;
                 }
             },
@@ -384,7 +384,7 @@ pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
                     board.white_active = false;
                 }
             },
-            3 => set_castling(char, &board),
+            3 => setCastling(char, &board),
             4 => {
                 if (char != '-') {
                     if (first_en_passant_char) {
@@ -392,7 +392,7 @@ pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
                         board.en_passant <<= 8;
                         first_en_passant_char = false;
                     } else {
-                        board.en_passant = coords_to_bitboard(@truncate(board.en_passant ^ char));
+                        board.en_passant = coordsToBitboard(@truncate(board.en_passant ^ char));
                     }
                 }
             },
@@ -405,44 +405,44 @@ pub fn fen_to_board(fen: std.ArrayList(u8)) Board {
 
 // Tests
 
-const expect_eq = std.testing.expectEqual;
-const expect_eq_deep = std.testing.expectEqualDeep;
+const expectEq = std.testing.expectEqual;
+const expectEqDeep = std.testing.expectEqualDeep;
 const test_allocator = std.testing.allocator;
 
 test "a8 bitboard" {
     const a8_u16: u16 = ('a' << 8) ^ '8';
-    const a8_bitboard = coords_to_bitboard(a8_u16);
-    try expect_eq(1, a8_bitboard);
+    const a8_bitboard = coordsToBitboard(a8_u16);
+    try expectEq(1, a8_bitboard);
 }
 
 test "h8 bitboard" {
     const h8_u16: u16 = ('h' << 8) ^ '8';
-    const h8_bitboard = coords_to_bitboard(h8_u16);
-    try expect_eq((1 << 7), h8_bitboard);
+    const h8_bitboard = coordsToBitboard(h8_u16);
+    try expectEq((1 << 7), h8_bitboard);
 }
 
 test "a1 bitboard" {
     const a1_u16: u16 = ('a' << 8) ^ '1';
-    const a1_bitboard = coords_to_bitboard(a1_u16);
-    try expect_eq((1 << (7 << 3)), a1_bitboard);
+    const a1_bitboard = coordsToBitboard(a1_u16);
+    try expectEq((1 << (7 << 3)), a1_bitboard);
 }
 
 test "h1 bitboard" {
     const h1_u16: u16 = ('h' << 8) ^ '1';
-    const h1_bitboard = coords_to_bitboard(h1_u16);
-    try expect_eq((1 << 7 << (7 << 3)), h1_bitboard);
+    const h1_bitboard = coordsToBitboard(h1_u16);
+    try expectEq((1 << 7 << (7 << 3)), h1_bitboard);
 }
 
 test "c7 bitboard" {
     const c7_u16: u16 = ('c' << 8) ^ '7';
-    const c7_bitboard = coords_to_bitboard(c7_u16);
-    try expect_eq((1 << 2 << (1 << 3)), c7_bitboard);
+    const c7_bitboard = coordsToBitboard(c7_u16);
+    try expectEq((1 << 2 << (1 << 3)), c7_bitboard);
 }
 
 test "d6 bitboard" {
     const d6_u16: u16 = ('d' << 8) ^ '6';
-    const d6_bitboard = coords_to_bitboard(d6_u16);
-    try expect_eq((1 << 3 << (2 << 3)), d6_bitboard);
+    const d6_bitboard = coordsToBitboard(d6_u16);
+    try expectEq((1 << 3 << (2 << 3)), d6_bitboard);
 }
 
 test "starting fen" {
@@ -468,9 +468,9 @@ test "starting fen" {
         .black_castling = 0x44,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 test "en passant d6" {
@@ -498,9 +498,9 @@ test "en passant d6" {
         .en_passant = 0x80000,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 test "en passant d3" {
@@ -529,9 +529,9 @@ test "en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 test "bongcloud castling" {
@@ -559,9 +559,9 @@ test "bongcloud castling" {
         .white_active = false,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 test "bongcloud castling and en passant d3" {
@@ -590,9 +590,9 @@ test "bongcloud castling and en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 test "reverse bongcloud castling" {
@@ -618,13 +618,13 @@ test "reverse bongcloud castling" {
         .black_castling = 0x0,
     };
 
-    const actual_board = fen_to_board(fen);
+    const actual_board = fenToBoard(fen);
 
-    try expect_eq_deep(expected_board, actual_board);
+    try expectEqDeep(expected_board, actual_board);
 }
 
 /// Debug function for printing a bitfield in the same format as a board.
-pub fn bitfield_to_string(field: u64) [128]u8 {
+pub fn bitfieldToString(field: u64) [128]u8 {
     var outstr = [_]u8{0} ** 128;
 
     var square: u6 = 0;

@@ -1,6 +1,6 @@
 const std = @import("std");
 const expect = std.testing.expect;
-const expect_eq = std.testing.expectEqual;
+const expectEq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
@@ -23,10 +23,10 @@ const white_pawn_starts = 0xff000000000000;
 /// + Double move if possible.
 ///
 /// TODO promotions, en passant
-pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const pawns = @constCast(&board).active_pawns().*;
-    const active_occupied = @constCast(&board).active_occupied().*;
-    const inactive_occupied = @constCast(&board).inactive_occupied().*;
+pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+    const pawns = @constCast(&board).activePawns().*;
+    const active_occupied = @constCast(&board).activeOccupied().*;
+    const inactive_occupied = @constCast(&board).inactiveOccupied().*;
     const occupied = active_occupied ^ inactive_occupied;
 
     // Bit shift for a "forward one square" move.
@@ -70,7 +70,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         take_square = moves.move_inbounds_horizontally(new_square.?, 1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
-            _ = move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
             };
@@ -80,7 +80,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         take_square = moves.move_inbounds_horizontally(new_square.?, -1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
-            _ = move_board.move_piece(move_board.active_pawns(), square, take_square.?);
+            _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
             };
@@ -92,7 +92,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
         // move forward if square free
         move_board = board;
-        _ = move_board.move_piece(move_board.active_pawns(), square, new_square.?);
+        _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
@@ -109,7 +109,7 @@ pub fn pawn_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         }
 
         move_board = board;
-        _ = move_board.move_piece(move_board.active_pawns(), square, new_square.?);
+        _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
         move_boards.append(alloc, move_board) catch {
             std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
         };
@@ -122,11 +122,11 @@ test "pawn moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var pawn_move_boards = pawn_moves(test_alloc, Board.starting_board());
+    var pawn_move_boards = pawnMoves(test_alloc, Board.startingBoard());
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -138,7 +138,7 @@ test "pawn moves starting board" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -146,13 +146,13 @@ test "pawn moves starting board black moves" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var starting_board = Board.starting_board();
+    var starting_board = Board.startingBoard();
     starting_board.white_active = false;
-    var pawn_move_boards = pawn_moves(test_alloc, starting_board);
+    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -164,7 +164,7 @@ test "pawn moves starting board black moves" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -172,13 +172,13 @@ test "pawn moves after kings pawn opening" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var starting_board = Board.starting_board();
-    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x1000000000);
-    var pawn_move_boards = pawn_moves(test_alloc, starting_board);
+    var starting_board = Board.startingBoard();
+    _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x1000000000);
+    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -190,7 +190,7 @@ test "pawn moves after kings pawn opening" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -198,14 +198,14 @@ test "pawn moves dont collide" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var starting_board = Board.starting_board();
-    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x10000000);
+    var starting_board = Board.startingBoard();
+    _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x10000000);
     starting_board.white_active = false;
-    var pawn_move_boards = pawn_moves(test_alloc, starting_board);
+    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -217,7 +217,7 @@ test "pawn moves dont collide" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -225,14 +225,14 @@ test "pawn moves dont skip over" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var starting_board = Board.starting_board();
-    _ = starting_board.move_piece(starting_board.active_pawns(), 0x10000000000000, 0x100000);
+    var starting_board = Board.startingBoard();
+    _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x100000);
     starting_board.white_active = false;
-    var pawn_move_boards = pawn_moves(test_alloc, starting_board);
+    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -244,6 +244,6 @@ test "pawn moves dont skip over" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }

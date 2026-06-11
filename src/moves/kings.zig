@@ -1,21 +1,21 @@
 const std = @import("std");
 const expect = std.testing.expect;
-const expect_eq = std.testing.expectEqual;
+const expectEq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../board.zig");
-const bitfield_to_string = Board.bitfield_to_string;
+const bitfieldToString = Board.bitfieldToString;
 const moves = @import("inbounds.zig");
 
 const one_u64: u64 = 1;
 const king_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const king_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
-pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
-    const kings = @constCast(&board).active_kings().*;
-    const active_occupied = @constCast(&board).active_occupied().*;
+pub fn kingMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+    const kings = @constCast(&board).activeKings().*;
+    const active_occupied = @constCast(&board).activeOccupied().*;
 
     var move_boards: std.ArrayList(Board) = .empty;
     var move_board: Board = undefined;
@@ -43,7 +43,7 @@ pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
             }
 
             move_board = board;
-            _ = move_board.move_piece(move_board.active_kings(), square, new_square.?);
+            _ = move_board.movePiece(move_board.activeKings(), square, new_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
             };
@@ -61,7 +61,7 @@ pub fn king_moves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
             }
 
             move_board = board;
-            _ = move_board.move_piece(move_board.active_kings(), square, new_square.?);
+            _ = move_board.movePiece(move_board.activeKings(), square, new_square.?);
             move_boards.append(alloc, move_board) catch {
                 std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
             };
@@ -75,10 +75,10 @@ test "king moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var king_move_boards = king_moves(test_alloc, Board.starting_board());
+    var king_move_boards = kingMoves(test_alloc, Board.startingBoard());
     defer king_move_boards.deinit(test_alloc);
 
-    try expect_eq(0, king_move_boards.items.len);
+    try expectEq(0, king_move_boards.items.len);
 }
 
 // . . . . . . . .
@@ -98,11 +98,11 @@ test "king moves empty board" {
     starting_board.white_king ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
+    var king_move_boards = kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -114,7 +114,7 @@ test "king moves empty board" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -138,11 +138,11 @@ test "king moves take pieces cardinal" {
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
+    var king_move_boards = kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -154,7 +154,7 @@ test "king moves take pieces cardinal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -178,11 +178,11 @@ test "king moves take pieces diagonal" {
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
+    var king_move_boards = kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -194,7 +194,7 @@ test "king moves take pieces diagonal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -221,11 +221,11 @@ test "king moves blocked by friendly cardinal" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
+    var king_move_boards = kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -237,7 +237,7 @@ test "king moves blocked by friendly cardinal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
 
@@ -264,11 +264,11 @@ test "king moves blocked by friendly diagonal" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var king_move_boards = king_moves(test_alloc, starting_board);
+    var king_move_boards = kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.to_string());
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -280,6 +280,6 @@ test "king moves blocked by friendly diagonal" {
     try expect(boards_file_bytes != 0);
 
     for (0..boards_file_bytes) |idx| {
-        try expect_eq(boards_file_buf[idx], boards_string_buf.items[idx]);
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
