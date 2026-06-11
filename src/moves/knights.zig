@@ -12,7 +12,16 @@ const moves = @import("inbounds.zig");
 const one_u64: u64 = 1;
 /// Bit shifts representing ways knight can move.
 /// +8 == one square up. +1 == one square right.
-const knight_move_shifts = [8][2]i6{ .{ 8, -2 }, .{ 16, -1 }, .{ 16, 1 }, .{ 8, 2 }, .{ -8, -2 }, .{ -16, -1 }, .{ -16, 1 }, .{ -8, 2 } };
+const knight_move_shifts = [8][2]i6{
+    .{ 8, -2 },
+    .{ 16, -1 },
+    .{ 16, 1 },
+    .{ 8, 2 },
+    .{ -8, -2 },
+    .{ -16, -1 },
+    .{ -16, 1 },
+    .{ -8, 2 },
+};
 
 /// Returns the board after all possible knight moves.
 pub fn knightMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
