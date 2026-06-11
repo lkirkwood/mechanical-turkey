@@ -67,13 +67,14 @@ pub fn inactiveOccupied(self: *Board) *u64 {
 }
 
 /// Moves a piece on the active side from the old square to the new square.
-/// Returns the piece taken, if any.
+/// Swaps the active side after the move. Returns the piece taken, if any.
 pub fn movePiece(self: *Board, piece_field: *u64, old_square: u64, new_square: u64) ?Piece {
     std.debug.assert(piece_field.* & old_square & self.activeOccupied().* != 0);
 
     const change_mask = old_square ^ new_square;
     piece_field.* ^= change_mask;
     self.activeOccupied().* ^= change_mask;
+    defer self.white_active ^= true; // flip
 
     if (self.inactiveOccupied().* & new_square != 0) {
         return self.take(new_square);

@@ -91,6 +91,7 @@ test "knight moves queens pawn gone" {
     var starting_board = Board.startingBoard();
     // move white queens pawn out of the way
     _ = starting_board.movePiece(starting_board.activePawns(), 0x8000000000000, 0x800000000);
+    starting_board.white_active = true;
     var knight_move_boards = knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 

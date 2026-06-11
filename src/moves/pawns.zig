@@ -174,6 +174,7 @@ test "pawn moves after kings pawn opening" {
 
     var starting_board = Board.startingBoard();
     _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x1000000000);
+    starting_board.white_active = true;
     var pawn_move_boards = pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
