@@ -154,12 +154,30 @@ pub fn activePawns(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently inactive pawns field.
+pub fn inactivePawns(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_pawn;
+    } else {
+        return &self.white_pawn;
+    }
+}
+
 /// Returns pointer to the currently active rooks field.
 pub fn activeRooks(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_rook;
     } else {
         return &self.black_rook;
+    }
+}
+
+/// Returns pointer to the currently inactive rooks field.
+pub fn inactiveRooks(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_rook;
+    } else {
+        return &self.white_rook;
     }
 }
 
@@ -172,12 +190,30 @@ pub fn activeBishops(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently inactive bishops field.
+pub fn inactiveBishops(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_bishop;
+    } else {
+        return &self.white_bishop;
+    }
+}
+
 /// Returns pointer to the currently active knights field.
 pub fn activeKnights(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_knight;
     } else {
         return &self.black_knight;
+    }
+}
+
+/// Returns pointer to the currently inactive knights field.
+pub fn inactiveKnights(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_knight;
+    } else {
+        return &self.white_knight;
     }
 }
 
@@ -190,12 +226,30 @@ pub fn activeQueens(self: *Board) *u64 {
     }
 }
 
+/// Returns pointer to the currently inactive queens field.
+pub fn inactiveQueens(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_queen;
+    } else {
+        return &self.white_queen;
+    }
+}
+
 /// Returns pointer to the currently active kings field.
 pub fn activeKings(self: *Board) *u64 {
     if (self.white_active) {
         return &self.white_king;
     } else {
         return &self.black_king;
+    }
+}
+
+/// Returns pointer to the currently inactive kings field.
+pub fn inactiveKings(self: *Board) *u64 {
+    if (self.white_active) {
+        return &self.black_king;
+    } else {
+        return &self.white_king;
     }
 }
 
