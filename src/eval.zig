@@ -63,7 +63,7 @@ pub fn shannon(alloc: std.mem.Allocator, _board: Board) f64 {
     }
 
     var inactive_board = _board;
-    inactive_board.white_active ^= true;
+    inactive_board.switchActive();
     for (moves.allMoves(mobility_alloc, inactive_board)) |board_list| {
         const board_list_len: f64 = @floatFromInt(board_list.items.len);
         score -= 0.1 * board_list_len;

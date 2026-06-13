@@ -48,6 +48,11 @@ fullmoves: u16 = 0,
 
 const Piece = enum { pawn, rook, bishop, knight, king, queen };
 
+/// Switches the currently active player.
+pub fn switchActive(self: *Board) void {
+    self.white_active ^= true;
+}
+
 /// Returns pointer to the currently active occupied squares field.
 pub fn activeOccupied(self: *Board) *u64 {
     if (self.white_active) {
@@ -74,7 +79,7 @@ pub fn movePiece(self: *Board, piece_field: *u64, old_square: u64, new_square: u
     const change_mask = old_square ^ new_square;
     piece_field.* ^= change_mask;
     self.activeOccupied().* ^= change_mask;
-    defer self.white_active ^= true; // flip
+    defer self.switchActive();
 
     if (self.inactiveOccupied().* & new_square != 0) {
         return self.take(new_square);
