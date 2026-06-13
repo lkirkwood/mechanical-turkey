@@ -43,11 +43,13 @@ pub fn main(init: std.process.Init) !void {
     var next_level_boards: std.Deque(Board) = .empty;
 
     var num_searched: usize = 0;
+    var moves_arena = std.heap.ArenaAllocator.init(alloc);
+    const moves_alloc = moves_arena.allocator();
     while (depth > 0) {
         while (current_level_boards.len > 0) {
             board = current_level_boards.popFront().?;
 
-            for (moves.allMoves(alloc, board)) |board_list| {
+            for (moves.allMoves(moves_alloc, board)) |board_list| {
                 try next_level_boards.pushBackSlice(alloc, board_list.items);
                 num_searched += board_list.items.len;
             }
@@ -57,6 +59,10 @@ pub fn main(init: std.process.Init) !void {
         current_level_boards.deinit(alloc);
         current_level_boards = next_level_boards;
         next_level_boards = .empty;
+
+        if (!moves_arena.reset(.retain_capacity)) {
+            std.debug.panic("Failed to reset move generation arena.", .{});
+        }
     }
 
     std.debug.print("Searched {d} boards.", .{num_searched});
