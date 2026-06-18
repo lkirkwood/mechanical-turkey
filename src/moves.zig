@@ -15,8 +15,45 @@ pub const rookMoves = @import("moves/rooks.zig").rookMoves;
 
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
+/// Board lists for the moves for each piece type.
+/// pawn, rook, bishop, knight, king, queen.
+pub const PieceMoveBoardList = [6]std.ArrayList(Board);
+
+/// Zero-copy iterator over piece move board lists.
+pub const BoardListIter = struct {
+    board_lists: *PieceMoveBoardList,
+    idx_of_blist: usize = 0,
+    idx_in_blist: usize = 0,
+
+    pub fn init(board_lists: *PieceMoveBoardList) BoardListIter {
+        return struct {
+            board_lists: board_lists,
+            idx_of_blist: 0,
+            idx_in_blist: 0,
+        };
+    }
+
+    /// Returns the board list currently being iterated.
+    fn boardList(self: *BoardListIter) []Board {
+        return self.piece_boards[self.idx_of_blist].items;
+    }
+
+    pub fn next(self: *BoardListIter) ?Board {
+        const board_list = self.boardList();
+        if (board_list.len > self.idx_in_blist) {
+            return board_list[self.idx_in_blist];
+        } else if (self.idx_of_blist < 5) {
+            self.idx_of_blist += 1;
+            self.idx_in_blist = 0;
+            return self.next();
+        }
+
+        return null;
+    }
+};
+
 /// Returns a lists of boards after possible moves for each piece type.
-pub fn allMoves(alloc: std.mem.Allocator, board: Board) [6]std.ArrayList(Board) {
+pub fn allMoves(alloc: std.mem.Allocator, board: Board) PieceMoveBoardList {
     return .{
         pawnMoves(alloc, board),
         rookMoves(alloc, board),
