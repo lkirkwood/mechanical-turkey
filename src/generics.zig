@@ -1,0 +1,154 @@
+const std = @import("std");
+
+// Trees
+
+/// A function that computes the children of a node and returns an iterator over them.
+pub fn ChildGeneratorFn(comptime T: type) type {
+    return *const fn (std.mem.Allocator, T) OwningIterator(T);
+}
+
+pub fn Tree(comptime T: type) type {
+    return struct {
+        root: T,
+        child_generator: ChildGeneratorFn(T),
+    };
+}
+
+// Evaluation
+
+/// A generic evaluation function for a type.
+pub fn EvalFn(comptime T: type) type {
+    return *const fn (std.mem.Allocator, T) f64;
+}
+
+// Iterators
+
+/// Generic interface for owning iterator.
+/// Items are no longer usable once yielded by the iterator.
+/// Memory should be free with `deinit` before dropping.
+///
+/// To implement, do something like:
+/// ```zig
+///  // Implementing OwningIterator(T) interface.
+///
+///  const ThisIter = @This();
+///
+///  pub fn fromOwnedCollection(
+///     alloc: std.mem.Allocator, data: Collection(T),
+///  ) error{OutOfMemory}!OwningIterator(T) {
+///     const iter = try alloc.create(ThisIter);
+///     // set up the iterator
+///     return .{ iter = @ptrCast(iter), .next_fn = next, .deinit_fn = deinit };
+///  }
+///
+///  fn next(self: *anyopaque) ?T {
+///      var specific: *ThisIter = @ptrCast(self);
+///      // return the next item (or not)
+///  }
+///
+///  fn deinit(self: *anyopaque, alloc: std.mem.Allocator) ?T {
+///      var specific: *ThisIter = @ptrCast(self);
+///      // free the underlying memory
+///  }
+/// ```
+pub fn OwningIterator(comptime T: type) type {
+    return struct {
+        const ThisIter = @This();
+
+        iter: *anyopaque,
+        next_fn: *const fn (*anyopaque) ?T,
+        deinit_fn: *const fn (*anyopaque, std.mem.Allocator) void,
+
+        /// Get the next item if there is one.
+        pub fn next(self: ThisIter) ?T {
+            return self.next_fn(self.iter);
+        }
+
+        /// Free the memory of the items in this iterator, and the iterator itself.
+        /// Iterator becomes unusable after calling this method.
+        pub fn deinit(self: ThisIter, alloc: std.mem.Allocator) void {
+            self.deinit_fn(self.iter, alloc);
+        }
+    };
+}
+
+/// Implements `OwningIterator(T)` for a slice of `T`.
+pub fn OwningSliceIter(comptime T: type) type {
+    return struct {
+        const ThisIter = @This();
+
+        index: usize,
+        slice: []const T,
+
+        /// Initialise the iterator with a slice owned by `alloc`.
+        pub fn fromOwnedSlice(
+            alloc: std.mem.Allocator,
+            slice: []const T,
+        ) error{OutOfMemory}!OwningIterator(T) {
+            const iter = try alloc.create(ThisIter);
+            iter.* = .{ .index = 0, .slice = slice };
+            return .{ .iter = iter, .next_fn = next, .deinit_fn = deinit };
+        }
+
+        // Implementing `OwningIterator(T)` interface.
+
+        fn next(self: *anyopaque) ?T {
+            var specific: *ThisIter = @ptrCast(@alignCast(self));
+            if (specific.index < specific.slice.len) {
+                defer specific.index += 1;
+                return specific.slice[specific.index];
+            }
+
+            return null;
+        }
+
+        fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            alloc.free(specific.slice);
+            alloc.destroy(specific);
+        }
+    };
+}
+
+test "iter over usizes" {
+    const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
+    const usizes = try std.testing.allocator.alloc(usize, 8);
+    @memcpy(usizes, &stack_usizes);
+    var iter = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes);
+    defer iter.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, iter.next());
+    try std.testing.expectEqual(1, iter.next());
+    try std.testing.expectEqual(2, iter.next());
+    try std.testing.expectEqual(3, iter.next());
+    try std.testing.expectEqual(4, iter.next());
+    try std.testing.expectEqual(5, iter.next());
+    try std.testing.expectEqual(6, iter.next());
+    try std.testing.expectEqual(7, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+}
+
+fn testOwningSliceIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
+    const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
+    const usizes = try alloc.alloc(usize, 8);
+    @memcpy(usizes, &stack_usizes);
+    const iter = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes);
+    return iter;
+}
+
+test "iter over usizes, returned from fn" {
+    var iter = try testOwningSliceIterUsizes(std.testing.allocator);
+    defer iter.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, iter.next());
+    try std.testing.expectEqual(1, iter.next());
+    try std.testing.expectEqual(2, iter.next());
+    try std.testing.expectEqual(3, iter.next());
+    try std.testing.expectEqual(4, iter.next());
+    try std.testing.expectEqual(5, iter.next());
+    try std.testing.expectEqual(6, iter.next());
+    try std.testing.expectEqual(7, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+}
