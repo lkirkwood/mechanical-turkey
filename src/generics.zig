@@ -110,6 +110,51 @@ pub fn OwningSliceIter(comptime T: type) type {
     };
 }
 
+/// Chains several `OwningIterator(T)`s into one iterator yielding `T`s.
+pub fn ChainIter(comptime T: type) type {
+    return struct {
+        const ThisIter = @This();
+
+        index: usize,
+        iters: []OwningIterator(T),
+
+        pub fn fromOwnedIters(
+            alloc: std.mem.Allocator,
+            iters: []OwningIterator(T),
+        ) error{OutOfMemory}!OwningIterator(T) {
+            const self = try alloc.create(ThisIter);
+            self.* = .{ .index = 0, .iters = iters };
+            return .{ .iter = @ptrCast(self), .next_fn = next, .deinit_fn = deinit };
+        }
+
+        fn next(self: *anyopaque) ?T {
+            var specific: *ThisIter = @ptrCast(@alignCast(self));
+            while (specific.index < specific.iters.len) {
+                var iter = specific.iters[specific.index];
+                const item = iter.next();
+
+                if (item != null) {
+                    return item;
+                }
+
+                specific.index += 1;
+            }
+
+            return null;
+        }
+
+        fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            for (specific.iters) |iter| {
+                iter.deinit(alloc);
+            }
+
+            alloc.free(specific.iters);
+            alloc.destroy(specific);
+        }
+    };
+}
+
 test "iter over usizes" {
     const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
     const usizes = try std.testing.allocator.alloc(usize, 8);
@@ -151,4 +196,73 @@ test "iter over usizes, returned from fn" {
     try std.testing.expectEqual(7, iter.next());
     try std.testing.expectEqual(null, iter.next());
     try std.testing.expectEqual(null, iter.next());
+}
+
+test "chained iters over usizes" {
+    const stack_usizes_1 = [_]usize{ 0, 1 };
+    const usizes_1 = try std.testing.allocator.alloc(usize, 2);
+    @memcpy(usizes_1, &stack_usizes_1);
+    const iter_1 = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes_1);
+
+    const stack_usizes_2 = [_]usize{ 2, 3 };
+    const usizes_2 = try std.testing.allocator.alloc(usize, 2);
+    @memcpy(usizes_2, &stack_usizes_2);
+    const iter_2 = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes_2);
+
+    const stack_usizes_3 = [_]usize{ 4, 5 };
+    const usizes_3 = try std.testing.allocator.alloc(usize, 2);
+    @memcpy(usizes_3, &stack_usizes_3);
+    const iter_3 = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes_3);
+
+    const stack_iters = [_]OwningIterator(usize){ iter_1, iter_2, iter_3 };
+    const iters = try std.testing.allocator.alloc(OwningIterator(usize), 3);
+    @memcpy(iters, &stack_iters);
+    var chain = try ChainIter(usize).fromOwnedIters(std.testing.allocator, iters);
+    defer chain.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, chain.next());
+    try std.testing.expectEqual(1, chain.next());
+    try std.testing.expectEqual(2, chain.next());
+    try std.testing.expectEqual(3, chain.next());
+    try std.testing.expectEqual(4, chain.next());
+    try std.testing.expectEqual(5, chain.next());
+    try std.testing.expectEqual(null, chain.next());
+    try std.testing.expectEqual(null, chain.next());
+}
+
+fn testChainIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
+    const stack_usizes_1 = [_]usize{ 0, 1 };
+    const usizes_1 = try alloc.alloc(usize, 2);
+    @memcpy(usizes_1, &stack_usizes_1);
+    const iter_1 = try OwningSliceIter(usize).fromOwnedSlice(alloc, usizes_1);
+
+    const stack_usizes_2 = [_]usize{ 2, 3 };
+    const usizes_2 = try alloc.alloc(usize, 2);
+    @memcpy(usizes_2, &stack_usizes_2);
+    const iter_2 = try OwningSliceIter(usize).fromOwnedSlice(alloc, usizes_2);
+
+    const stack_usizes_3 = [_]usize{ 4, 5 };
+    const usizes_3 = try alloc.alloc(usize, 2);
+    @memcpy(usizes_3, &stack_usizes_3);
+    const iter_3 = try OwningSliceIter(usize).fromOwnedSlice(alloc, usizes_3);
+
+    const stack_iters = [_]OwningIterator(usize){ iter_1, iter_2, iter_3 };
+    const iters = try alloc.alloc(OwningIterator(usize), 3);
+    @memcpy(iters, &stack_iters);
+    const chain = try ChainIter(usize).fromOwnedIters(alloc, iters);
+    return chain;
+}
+
+test "chained iters over usizes, returned from fn" {
+    var chain = try testChainIterUsizes(std.testing.allocator);
+    defer chain.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, chain.next());
+    try std.testing.expectEqual(1, chain.next());
+    try std.testing.expectEqual(2, chain.next());
+    try std.testing.expectEqual(3, chain.next());
+    try std.testing.expectEqual(4, chain.next());
+    try std.testing.expectEqual(5, chain.next());
+    try std.testing.expectEqual(null, chain.next());
+    try std.testing.expectEqual(null, chain.next());
 }
