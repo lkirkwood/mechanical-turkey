@@ -110,6 +110,43 @@ pub fn OwningSliceIter(comptime T: type) type {
     };
 }
 
+pub fn OwningArrayListIter(comptime T: type) type {
+    return struct {
+        const ThisIter = @This();
+
+        index: usize,
+        array_list: std.ArrayList(T),
+
+        /// Initialise the iterator with a array_list owned by `alloc`.
+        pub fn fromOwnedArrayList(
+            alloc: std.mem.Allocator,
+            array_list: std.ArrayList(T),
+        ) error{OutOfMemory}!OwningIterator(T) {
+            const iter = try alloc.create(ThisIter);
+            iter.* = .{ .index = 0, .array_list = array_list };
+            return .{ .iter = iter, .next_fn = next, .deinit_fn = deinit };
+        }
+
+        // Implementing `OwningIterator(T)` interface.
+
+        fn next(self: *anyopaque) ?T {
+            var specific: *ThisIter = @ptrCast(@alignCast(self));
+            if (specific.index < specific.array_list.items.len) {
+                defer specific.index += 1;
+                return specific.array_list.items[specific.index];
+            }
+
+            return null;
+        }
+
+        fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            specific.array_list.deinit(alloc);
+            alloc.destroy(specific);
+        }
+    };
+}
+
 /// Chains several `OwningIterator(T)`s into one iterator yielding `T`s.
 pub fn ChainIter(comptime T: type) type {
     return struct {
@@ -155,7 +192,7 @@ pub fn ChainIter(comptime T: type) type {
     };
 }
 
-test "iter over usizes" {
+test "iter over slice of usizes" {
     const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
     const usizes = try std.testing.allocator.alloc(usize, 8);
     @memcpy(usizes, &stack_usizes);
@@ -182,8 +219,54 @@ fn testOwningSliceIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!Owning
     return iter;
 }
 
-test "iter over usizes, returned from fn" {
+test "iter over slice of usizes, returned from fn" {
     var iter = try testOwningSliceIterUsizes(std.testing.allocator);
+    defer iter.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, iter.next());
+    try std.testing.expectEqual(1, iter.next());
+    try std.testing.expectEqual(2, iter.next());
+    try std.testing.expectEqual(3, iter.next());
+    try std.testing.expectEqual(4, iter.next());
+    try std.testing.expectEqual(5, iter.next());
+    try std.testing.expectEqual(6, iter.next());
+    try std.testing.expectEqual(7, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+}
+
+test "iter over array list of usizes" {
+    const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
+    const usizes = try std.testing.allocator.alloc(usize, 8);
+    @memcpy(usizes, &stack_usizes);
+    const array_list: std.ArrayList(usize) = .fromOwnedSlice(usizes);
+
+    var iter = try OwningArrayListIter(usize).fromOwnedArrayList(std.testing.allocator, array_list);
+    defer iter.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(0, iter.next());
+    try std.testing.expectEqual(1, iter.next());
+    try std.testing.expectEqual(2, iter.next());
+    try std.testing.expectEqual(3, iter.next());
+    try std.testing.expectEqual(4, iter.next());
+    try std.testing.expectEqual(5, iter.next());
+    try std.testing.expectEqual(6, iter.next());
+    try std.testing.expectEqual(7, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+    try std.testing.expectEqual(null, iter.next());
+}
+
+fn testOwningArrayListIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
+    const stack_usizes = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7 };
+    const usizes = try alloc.alloc(usize, 8);
+    @memcpy(usizes, &stack_usizes);
+    const array_list: std.ArrayList(usize) = .fromOwnedSlice(usizes);
+    const iter = try OwningArrayListIter(usize).fromOwnedArrayList(alloc, array_list);
+    return iter;
+}
+
+test "iter over array list of usizes, returned from fn" {
+    var iter = try testOwningArrayListIterUsizes(std.testing.allocator);
     defer iter.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(0, iter.next());
