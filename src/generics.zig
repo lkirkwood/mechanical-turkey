@@ -7,10 +7,18 @@ pub fn ChildGeneratorFn(comptime T: type) type {
     return *const fn (std.mem.Allocator, T) OwningIterator(T);
 }
 
+/// A game tree with dynamically computed nodes.
 pub fn Tree(comptime T: type) type {
     return struct {
+        /// The root node of the tree.
         root: T,
+        /// A function for computing children of a node.
         child_generator: ChildGeneratorFn(T),
+        /// An evaluation function for the nodes.
+        eval_fn: EvalFn(T),
+        /// Whether the evaluation maximising player is initially moving,
+        /// as opposed to the evaluation minimising player.
+        maximising: bool,
     };
 }
 
