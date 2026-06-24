@@ -29,6 +29,18 @@ pub fn Tree(comptime T: type) type {
         /// Whether the evaluation maximising player is initially moving,
         /// as opposed to the evaluation minimising player.
         maximising: bool,
+
+        const ThisTree = @This();
+
+        /// Return a subtree with the child at the root.
+        pub fn subtree(self: ThisTree, new_root: T) ThisTree {
+            return .{
+                .root = new_root,
+                .child_generator = self.child_generator,
+                .eval_fn = self.eval_fn,
+                .maximising = !self.maximising,
+            };
+        }
     };
 }
 
