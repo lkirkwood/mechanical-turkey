@@ -1,10 +1,20 @@
 const std = @import("std");
 
-// Trees
+/// Shorthand for error{OutOfMemory}!T
+pub fn OOM(comptime T: type) type {
+    return error{OutOfMemory}!T;
+}
+
+// Game Trees
 
 /// A function that computes the children of a node and returns an iterator over them.
 pub fn ChildGeneratorFn(comptime T: type) type {
-    return *const fn (std.mem.Allocator, T) OwningIterator(T);
+    return *const fn (std.mem.Allocator, T) OOM(OwningIterator(T));
+}
+
+/// A generic evaluation function for a type.
+pub fn EvalFn(comptime T: type) type {
+    return *const fn (std.mem.Allocator, T) OOM(f64);
 }
 
 /// A game tree with dynamically computed nodes.
@@ -20,13 +30,6 @@ pub fn Tree(comptime T: type) type {
         /// as opposed to the evaluation minimising player.
         maximising: bool,
     };
-}
-
-// Evaluation
-
-/// A generic evaluation function for a type.
-pub fn EvalFn(comptime T: type) type {
-    return *const fn (std.mem.Allocator, T) f64;
 }
 
 // Iterators
