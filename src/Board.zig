@@ -442,6 +442,63 @@ pub fn fromFen(fen: []const u8) Board {
     return board;
 }
 
+pub const BoardMoveError = error{
+    InvalidMove,
+    VacantSourceSquare,
+    OccupiedSourceButNoPiece,
+};
+
+/// Parse and make a UCI notation move, e.g. `e2e4`.
+pub fn uciMove(self: *Board, move: *const [4]u8) BoardMoveError!?Piece {
+    var source_file = move[0];
+    if ('a' > source_file or 'h' < source_file) {
+        return BoardMoveError.InvalidMove;
+    }
+    source_file = source_file - 'a';
+
+    var source_rank = move[1];
+    if ('1' > source_rank or '8' < source_rank) {
+        return BoardMoveError.InvalidMove;
+    }
+    source_rank = 7 - (source_rank - '1');
+
+    const source_square_shift: u6 = @truncate(source_file + (source_rank * 8));
+    const source_square = one_u64 << source_square_shift;
+    if (self.activeOccupied().* & source_square == 0) {
+        return BoardMoveError.VacantSourceSquare;
+    }
+
+    var target_file = move[2];
+    if ('a' > target_file or 'h' < target_file) {
+        return BoardMoveError.InvalidMove;
+    }
+    target_file -= 'a';
+
+    var target_rank = move[3];
+    if ('1' > target_rank or '8' < target_rank) {
+        return BoardMoveError.InvalidMove;
+    }
+    target_rank = 7 - (target_rank - '1');
+
+    const target_square_shift: u6 = @truncate(target_file + (target_rank * 8));
+    const target_square = one_u64 << target_square_shift;
+    if (self.activePawns().* & source_square != 0) {
+        return self.movePiece(self.activePawns(), source_square, target_square);
+    } else if (self.activeRooks().* & source_square != 0) {
+        return self.movePiece(self.activeRooks(), source_square, target_square);
+    } else if (self.activeBishops().* & source_square != 0) {
+        return self.movePiece(self.activeBishops(), source_square, target_square);
+    } else if (self.activeKnights().* & source_square != 0) {
+        return self.movePiece(self.activeKnights(), source_square, target_square);
+    } else if (self.activeKings().* & source_square != 0) {
+        return self.movePiece(self.activeKings(), source_square, target_square);
+    } else if (self.activeQueens().* & source_square != 0) {
+        return self.movePiece(self.activeQueens(), source_square, target_square);
+    } else {
+        return BoardMoveError.OccupiedSourceButNoPiece;
+    }
+}
+
 // Tests
 
 const expectEq = std.testing.expectEqual;
@@ -659,6 +716,28 @@ test "reverse bongcloud castling" {
 
     const actual_board = fromFen(fen.items);
 
+    try expectEqDeep(expected_board, actual_board);
+}
+
+test "move e2e4" {
+    var expected_board = Board.startingBoard();
+    _ = expected_board.movePiece(&expected_board.white_pawn, 0x10000000000000, 0x1000000000);
+
+    var actual_board = Board.startingBoard();
+    const taken = try actual_board.uciMove("e2e4");
+
+    try expectEq(null, taken);
+    try expectEqDeep(expected_board, actual_board);
+}
+
+test "move b1c3" {
+    var expected_board = Board.startingBoard();
+    _ = expected_board.movePiece(&expected_board.white_knight, 0x200000000000000, 0x40000000000);
+
+    var actual_board = Board.startingBoard();
+    const taken = try actual_board.uciMove("b1c3");
+
+    try expectEq(null, taken);
     try expectEqDeep(expected_board, actual_board);
 }
 
