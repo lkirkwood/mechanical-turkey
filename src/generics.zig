@@ -74,6 +74,8 @@ pub fn Tree(comptime T: type) type {
 ///      // free the underlying memory
 ///  }
 /// ```
+///
+/// TODO add empty method?
 pub fn OwningIterator(comptime T: type) type {
     return struct {
         const ThisIter = @This();

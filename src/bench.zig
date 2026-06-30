@@ -1,6 +1,6 @@
 const std = @import("std");
 const moves = @import("moves.zig");
-const Board = @import("board.zig");
+const Board = @import("Board.zig");
 
 pub fn main(init: std.process.Init) !void {
     const alloc = init.arena.allocator();

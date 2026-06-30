@@ -4,7 +4,7 @@ const expectEq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 
 const moves = @import("moves.zig");
-const Board = @import("board.zig");
+const Board = @import("Board.zig");
 
 /// Claude Shannon's simple evaluation function.
 ///

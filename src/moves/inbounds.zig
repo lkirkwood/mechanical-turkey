@@ -3,7 +3,7 @@ const expect = std.testing.expect;
 const expectEq = std.testing.expectEqual;
 const test_alloc = std.testing.allocator;
 
-const Board = @import("../board.zig");
+const Board = @import("../Board.zig");
 
 const one_u64: u64 = 1;
 const max_u64: u64 = std.math.pow(u128, 2, 64) - 1;

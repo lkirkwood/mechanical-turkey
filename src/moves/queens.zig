@@ -5,7 +5,7 @@ const test_alloc = std.testing.allocator;
 const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-const Board = @import("../board.zig");
+const Board = @import("../Board.zig");
 const bitfieldToString = Board.bitfieldToString;
 const moves = @import("inbounds.zig");
 

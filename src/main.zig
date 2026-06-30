@@ -1,7 +1,7 @@
 const std = @import("std");
 const test_allocator = std.testing.allocator;
 
-const board = @import("board.zig");
+const Board = @import("Board.zig");
 const moves = @import("moves.zig");
 const eval = @import("eval.zig");
 const generics = @import("generics.zig");
@@ -12,7 +12,7 @@ pub fn main() u8 {
 }
 
 test "force all tests" {
-    std.testing.refAllDecls(board);
+    std.testing.refAllDecls(Board);
     std.testing.refAllDecls(moves);
     std.testing.refAllDecls(eval);
     std.testing.refAllDecls(generics);

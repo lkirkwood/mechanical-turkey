@@ -4,7 +4,7 @@ const test_io = std.testing.io;
 const expect = std.testing.expect;
 const expectEq = std.testing.expectEqual;
 
-const Board = @import("board.zig");
+const Board = @import("Board.zig");
 pub const inbounds = @import("moves/inbounds.zig");
 pub const bishopMoves = @import("moves/bishops.zig").bishopMoves;
 pub const kingMoves = @import("moves/kings.zig").kingMoves;
