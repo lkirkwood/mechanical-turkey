@@ -1,0 +1,5 @@
+uci
+isready
+position startpos moves e2e4
+printboard
+stop
