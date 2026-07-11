@@ -13,7 +13,7 @@ pub fn minimaxSearch(
     comptime T: type,
     tree: Tree(T),
     max_depth: usize,
-) OOM(SearchPath(T)) {
+) SearchPath(T) {
     return _minimaxSearch(alloc, cancel, T, tree, max_depth, 0, SearchPath(T).new(max_depth));
 }
 
@@ -24,8 +24,8 @@ fn _minimaxSearch(
     tree: Tree(T),
     max_depth: usize,
     depth: usize,
-    _path: SearchPath(T, max_depth),
-) OOM(SearchPath(T, max_depth)) {
+    _path: SearchPath(T),
+) SearchPath(T) {
     if (cancel.raw) {
         return _path;
     }
@@ -76,9 +76,7 @@ fn _minimaxSearch(
             max_depth,
             depth + 1,
             path,
-        ) catch {
-            return path;
-        };
+        );
         defer child_path.deinit(alloc);
 
         if (tree.maximising) {
@@ -127,7 +125,7 @@ test "minimax search float tree 1" {
         .eval_fn = floatEval,
         .maximising = true,
     };
-    var path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
+    var path = minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     defer path.deinit(std.testing.allocator);
     try std.testing.expect(path.evaluation == 45);
 }
@@ -173,7 +171,7 @@ test "minimax search float tree 2" {
         .eval_fn = floatEval,
         .maximising = true,
     };
-    var path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
+    var path = minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     defer path.deinit(std.testing.allocator);
     try std.testing.expect(path.evaluation == 0.5);
 }
@@ -223,7 +221,7 @@ test "minimax search float tree 3" {
         .eval_fn = floatEval,
         .maximising = true,
     };
-    var path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
+    var path = minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     defer path.deinit(std.testing.allocator);
     try std.testing.expect(path.evaluation == 5.0);
 }
@@ -279,7 +277,7 @@ test "minimax search float tree 4" {
         .eval_fn = floatEval,
         .maximising = true,
     };
-    var path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
+    var path = minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     defer path.deinit(std.testing.allocator);
     try std.testing.expect(path.evaluation == 30.0);
 }
@@ -323,7 +321,7 @@ test "minimax search float tree 5" {
         .eval_fn = floatEval,
         .maximising = true,
     };
-    var path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
+    var path = minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     defer path.deinit(std.testing.allocator);
     try std.testing.expect(path.evaluation == 8.0);
 }
