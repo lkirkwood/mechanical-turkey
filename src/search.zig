@@ -15,6 +15,16 @@ pub fn SearchPath(comptime T: type, comptime max_depth: usize) type {
         pub fn new() This {
             return .{ .nodes = undefined, .depth = 0, .evaluation = 0 };
         }
+
+        pub fn push(self: *This, node: T) void {
+            self.nodes[self.depth] = node;
+            self.depth += 1;
+        }
+
+        pub fn pop(self: *This) T {
+            self.depth -= 1;
+            return self.nodes[self.depth];
+        }
     };
 }
 

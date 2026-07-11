@@ -26,13 +26,20 @@ fn _minimaxSearch(
 ) OOM(SearchPath(T, max_depth)) {
     var path = _path;
 
-    path.nodes[depth] = tree.root;
+    path.push(tree.root);
     if (max_depth - depth == 1) {
-        path.evaluation = try tree.eval_fn(alloc, tree.root);
+        path.evaluation = tree.eval_fn(alloc, tree.root) catch {
+            _ = path.pop();
+            return path;
+        };
         return path;
     }
 
-    var children = try tree.child_generator(alloc, tree.root);
+    var children = tree.child_generator(alloc, tree.root) catch {
+        std.debug.print("OOM during move generation.", .{});
+        return path;
+    };
+
     defer children.deinit(alloc);
 
     var best_child_path = path;
@@ -43,14 +50,16 @@ fn _minimaxSearch(
     var terminal = true;
     while (children.next()) |child| {
         terminal = false;
-        const child_path = try _minimaxSearch(
+        const child_path = _minimaxSearch(
             alloc,
             T,
             tree.subtree(child),
             max_depth,
             depth + 1,
             path,
-        );
+        ) catch {
+            return best_child_path;
+        };
 
         if (tree.maximising) {
             if (child_path.evaluation > best_child_path.evaluation) {
@@ -66,7 +75,11 @@ fn _minimaxSearch(
     }
 
     if (terminal) {
-        path.evaluation = try tree.eval_fn(alloc, tree.root);
+        path.evaluation = tree.eval_fn(alloc, tree.root) catch {
+            std.debug.print("OOM when evaluating leaf in game tree.", .{});
+            _ = path.pop();
+            return path;
+        };
         return path;
     }
 
