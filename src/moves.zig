@@ -4,6 +4,11 @@ const test_io = std.testing.io;
 const expect = std.testing.expect;
 const expectEq = std.testing.expectEqual;
 
+const generics = @import("generics.zig");
+const OwningIterator = generics.OwningIterator;
+const OwningArrayListIter = generics.OwningArrayListIter;
+const ChainIter = generics.ChainIter;
+
 const Board = @import("Board.zig");
 pub const inbounds = @import("moves/inbounds.zig");
 pub const bishopMoves = @import("moves/bishops.zig").bishopMoves;
@@ -15,67 +20,35 @@ pub const rookMoves = @import("moves/rooks.zig").rookMoves;
 
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
-/// Board lists for the moves for each piece type.
-/// pawn, rook, bishop, knight, king, queen.
-pub const PieceMoveBoardList = [6]std.ArrayList(Board);
-
-/// Zero-copy iterator over piece move board lists.
-pub const BoardListIter = struct {
-    board_lists: *PieceMoveBoardList,
-    idx_of_blist: usize = 0,
-    idx_in_blist: usize = 0,
-
-    pub fn init(board_lists: *PieceMoveBoardList) BoardListIter {
-        return struct {
-            board_lists: board_lists,
-            idx_of_blist: 0,
-            idx_in_blist: 0,
-        };
-    }
-
-    /// Returns the board list currently being iterated.
-    fn boardList(self: *BoardListIter) []Board {
-        return self.piece_boards[self.idx_of_blist].items;
-    }
-
-    pub fn next(self: *BoardListIter) ?Board {
-        const board_list = self.boardList();
-        if (board_list.len > self.idx_in_blist) {
-            return board_list[self.idx_in_blist];
-        } else if (self.idx_of_blist < 5) {
-            self.idx_of_blist += 1;
-            self.idx_in_blist = 0;
-            return self.next();
-        }
-
-        return null;
-    }
-};
+/// Convenience function for below.
+fn boardListIter(alloc: std.mem.Allocator, boardList: std.ArrayList(Board)) !OwningIterator(Board) {
+    return OwningArrayListIter(Board).fromOwnedArrayList(alloc, boardList);
+}
 
 /// Returns a lists of boards after possible moves for each piece type.
-pub fn allMoves(alloc: std.mem.Allocator, board: Board) PieceMoveBoardList {
-    return .{
-        pawnMoves(alloc, board),
-        rookMoves(alloc, board),
-        bishopMoves(alloc, board),
-        knightMoves(alloc, board),
-        kingMoves(alloc, board),
-        queenMoves(alloc, board),
+pub fn allMoves(alloc: std.mem.Allocator, board: Board) !OwningIterator(Board) {
+    const stack_move_iters = [6]OwningIterator(Board){
+        try boardListIter(alloc, pawnMoves(alloc, board)),
+        try boardListIter(alloc, rookMoves(alloc, board)),
+        try boardListIter(alloc, bishopMoves(alloc, board)),
+        try boardListIter(alloc, knightMoves(alloc, board)),
+        try boardListIter(alloc, kingMoves(alloc, board)),
+        try boardListIter(alloc, queenMoves(alloc, board)),
     };
+    const move_iters = try alloc.create([6]OwningIterator(Board));
+    @memcpy(move_iters, &stack_move_iters);
+    return ChainIter(Board).fromOwnedIters(alloc, move_iters);
 }
 
 test "all moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var all_move_boards = allMoves(test_alloc, Board.startingBoard());
-    for (all_move_boards, 0..) |board_list, idx| {
-        for (board_list.items) |board| {
-            try boards_string_buf.appendSlice(test_alloc, &board.toString());
-            try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
-        }
-
-        all_move_boards[idx].deinit(test_alloc);
+    var all_move_boards = try allMoves(test_alloc, Board.startingBoard());
+    defer all_move_boards.deinit(test_alloc);
+    while (all_move_boards.next()) |board| {
+        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/all_moves", .{});

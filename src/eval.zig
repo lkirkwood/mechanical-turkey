@@ -19,7 +19,7 @@ const Board = @import("Board.zig");
 /// KQRBNP = number of kings, queens, rooks, bishops, knights and pawns
 /// D,S,I = doubled, blocked and isolated pawns
 /// M = Mobility (the number of legal moves)
-pub fn shannon(alloc: std.mem.Allocator, _board: Board) f64 {
+pub fn shannon(alloc: std.mem.Allocator, _board: Board) !f64 {
     var board: *Board = @constCast(&_board);
     var score: f64 = 0;
 
@@ -52,21 +52,18 @@ pub fn shannon(alloc: std.mem.Allocator, _board: Board) f64 {
     pawn_structure_score -= doubledIsolatedPawns(board.inactivePawns().*);
     score += 0.5 * pawn_structure_score;
 
-    // mobility
-    var mobility_arena = std.heap.ArenaAllocator.init(alloc);
-    defer mobility_arena.deinit();
-    const mobility_alloc = mobility_arena.allocator();
-
-    for (moves.allMoves(mobility_alloc, _board)) |board_list| {
-        const board_list_len: f64 = @floatFromInt(board_list.items.len);
-        score += 0.1 * board_list_len;
+    var active_moves = try moves.allMoves(alloc, _board);
+    defer active_moves.deinit(alloc);
+    while (active_moves.next()) |_| {
+        score += 0.1;
     }
 
     var inactive_board = _board;
     inactive_board.switchActive();
-    for (moves.allMoves(mobility_alloc, inactive_board)) |board_list| {
-        const board_list_len: f64 = @floatFromInt(board_list.items.len);
-        score -= 0.1 * board_list_len;
+    var inactive_moves = try moves.allMoves(alloc, _board);
+    defer inactive_moves.deinit(alloc);
+    while (inactive_moves.next()) |_| {
+        score -= 0.1;
     }
 
     return score;
@@ -118,7 +115,7 @@ fn doubledIsolatedPawns(pawns: u64) u8 {
 // Shannon tests
 
 test "shannon starting board" {
-    try expect(@abs(shannon(test_alloc, Board.startingBoard())) < 0.000000000000001);
+    try expect(@abs(try shannon(test_alloc, Board.startingBoard())) < 0.000000000000001);
 }
 
 test "shannon white extra queen" {
@@ -126,7 +123,7 @@ test "shannon white extra queen" {
     board.white_queen ^= 0x800000000;
     board.white_occupied ^= 0x800000000;
 
-    try expect(shannon(test_alloc, board) > 0.0);
+    try expect(try shannon(test_alloc, board) > 0.0);
 }
 
 test "shannon black extra queen" {
@@ -134,7 +131,7 @@ test "shannon black extra queen" {
     board.black_queen ^= 0x8000000;
     board.black_occupied ^= 0x8000000;
 
-    try expect(shannon(test_alloc, board) < 0.0);
+    try expect(try shannon(test_alloc, board) < 0.0);
 }
 
 test "shannon white extra rook" {
@@ -142,7 +139,7 @@ test "shannon white extra rook" {
     board.white_rook ^= 0x800000000;
     board.white_occupied ^= 0x800000000;
 
-    try expect(shannon(test_alloc, board) > 0.0);
+    try expect(try shannon(test_alloc, board) > 0.0);
 }
 
 test "shannon black extra rook" {
@@ -150,7 +147,7 @@ test "shannon black extra rook" {
     board.black_rook ^= 0x8000000;
     board.black_occupied ^= 0x8000000;
 
-    try expect(shannon(test_alloc, board) < 0.0);
+    try expect(try shannon(test_alloc, board) < 0.0);
 }
 
 test "shannon white extra bishop" {
@@ -158,7 +155,7 @@ test "shannon white extra bishop" {
     board.white_bishop ^= 0x800000000;
     board.white_occupied ^= 0x800000000;
 
-    try expect(shannon(test_alloc, board) > 0.0);
+    try expect(try shannon(test_alloc, board) > 0.0);
 }
 
 test "shannon black extra bishop" {
@@ -166,7 +163,7 @@ test "shannon black extra bishop" {
     board.black_bishop ^= 0x8000000;
     board.black_occupied ^= 0x8000000;
 
-    try expect(shannon(test_alloc, board) < 0.0);
+    try expect(try shannon(test_alloc, board) < 0.0);
 }
 
 test "shannon white extra knight" {
@@ -174,7 +171,7 @@ test "shannon white extra knight" {
     board.white_knight ^= 0x800000000;
     board.white_occupied ^= 0x800000000;
 
-    try expect(shannon(test_alloc, board) > 0.0);
+    try expect(try shannon(test_alloc, board) > 0.0);
 }
 
 test "shannon black extra knight" {
@@ -182,7 +179,7 @@ test "shannon black extra knight" {
     board.black_knight ^= 0x8000000;
     board.black_occupied ^= 0x8000000;
 
-    try expect(shannon(test_alloc, board) < 0.0);
+    try expect(try shannon(test_alloc, board) < 0.0);
 }
 
 test "shannon white extra pawn" {
@@ -190,7 +187,7 @@ test "shannon white extra pawn" {
     board.white_pawn ^= 0x800000000;
     board.white_occupied ^= 0x800000000;
 
-    try expect(shannon(test_alloc, board) > 0.0);
+    try expect(try shannon(test_alloc, board) > 0.0);
 }
 
 test "shannon black extra pawn" {
@@ -198,7 +195,7 @@ test "shannon black extra pawn" {
     board.black_pawn ^= 0x8000000;
     board.black_occupied ^= 0x8000000;
 
-    try expect(shannon(test_alloc, board) < 0.0);
+    try expect(try shannon(test_alloc, board) < 0.0);
 }
 
 // Pawn structure tests
