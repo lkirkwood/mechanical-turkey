@@ -9,22 +9,26 @@ const OwningSliceIter = generics.OwningSliceIter;
 
 pub fn minimaxSearch(
     alloc: std.mem.Allocator,
+    cancel: *const std.atomic.Value(bool),
     comptime T: type,
     tree: Tree(T),
     comptime max_depth: usize,
 ) OOM(SearchPath(T, max_depth)) {
-    return _minimaxSearch(alloc, T, tree, max_depth, 0, SearchPath(T, max_depth).new());
+    return _minimaxSearch(alloc, cancel, T, tree, max_depth, 0, SearchPath(T, max_depth).new());
 }
 
 fn _minimaxSearch(
     alloc: std.mem.Allocator,
+    cancel: *const std.atomic.Value(bool),
     comptime T: type,
     tree: Tree(T),
     comptime max_depth: usize,
     depth: usize,
     _path: SearchPath(T, max_depth),
 ) OOM(SearchPath(T, max_depth)) {
-    var path = _path;
+    if (cancel.raw) {
+        return _path;
+    }
 
     path.push(tree.root);
     if (max_depth - depth == 1) {
@@ -52,6 +56,7 @@ fn _minimaxSearch(
         terminal = false;
         const child_path = _minimaxSearch(
             alloc,
+            cancel,
             T,
             tree.subtree(child),
             max_depth,
@@ -109,13 +114,14 @@ fn floatTreeChildren1(alloc: std.mem.Allocator, node: f64) OOM(OwningIterator(f6
 }
 
 test "minimax search float tree 1" {
+    const cancel: std.atomic.Value(bool) = .init(false);
     const tree: Tree(f64) = .{
         .root = 42,
         .child_generator = floatTreeChildren1,
         .eval_fn = floatEval,
         .maximising = true,
     };
-    const path = try minimaxSearch(std.testing.allocator, f64, tree, 10);
+    const path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     try std.testing.expect(path.evaluation == 45);
 }
 
@@ -153,13 +159,14 @@ fn floatTreeChildren2(alloc: std.mem.Allocator, node: f64) OOM(OwningIterator(f6
 //                    / \
 //                  -2   2
 test "minimax search float tree 2" {
+    const cancel: std.atomic.Value(bool) = .init(false);
     const tree: Tree(f64) = .{
         .root = 0,
         .child_generator = floatTreeChildren2,
         .eval_fn = floatEval,
         .maximising = true,
     };
-    const path = try minimaxSearch(std.testing.allocator, f64, tree, 10);
+    const path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     try std.testing.expect(path.evaluation == 0.5);
 }
 
@@ -201,13 +208,14 @@ fn floatTreeChildren3(alloc: std.mem.Allocator, node: f64) OOM(OwningIterator(f6
 //       / \         / \
 //      7   8       9   10
 test "minimax search float tree 3" {
+    const cancel: std.atomic.Value(bool) = .init(false);
     const tree: Tree(f64) = .{
         .root = 0,
         .child_generator = floatTreeChildren3,
         .eval_fn = floatEval,
         .maximising = true,
     };
-    const path = try minimaxSearch(std.testing.allocator, f64, tree, 10);
+    const path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     try std.testing.expect(path.evaluation == 5.0);
 }
 
@@ -255,13 +263,14 @@ fn floatTreeChildren4(alloc: std.mem.Allocator, node: f64) OOM(OwningIterator(f6
 //                /  \
 //               30  31
 test "minimax search float tree 4" {
+    const cancel: std.atomic.Value(bool) = .init(false);
     const tree: Tree(f64) = .{
         .root = 0,
         .child_generator = floatTreeChildren4,
         .eval_fn = floatEval,
         .maximising = true,
     };
-    const path = try minimaxSearch(std.testing.allocator, f64, tree, 10);
+    const path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     try std.testing.expect(path.evaluation == 30.0);
 }
 
@@ -297,12 +306,13 @@ fn floatTreeChildren5(alloc: std.mem.Allocator, node: f64) OOM(OwningIterator(f6
 //       |     / | \    / \
 //       4    5  6  7  8   9
 test "minimax search float tree 5" {
+    const cancel: std.atomic.Value(bool) = .init(false);
     const tree: Tree(f64) = .{
         .root = 0,
         .child_generator = floatTreeChildren5,
         .eval_fn = floatEval,
         .maximising = true,
     };
-    const path = try minimaxSearch(std.testing.allocator, f64, tree, 10);
+    const path = try minimaxSearch(std.testing.allocator, &cancel, f64, tree, 10);
     try std.testing.expect(path.evaluation == 8.0);
 }
