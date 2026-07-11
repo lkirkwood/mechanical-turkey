@@ -65,28 +65,37 @@ pub fn Tree(comptime T: type) type {
 ///  }
 ///
 ///  fn next(self: *anyopaque) ?T {
-///      var specific: *ThisIter = @ptrCast(self);
+///      var specific: *ThisIter = @ptrCast(@alignCast(self));
 ///      // return the next item (or not)
 ///  }
 ///
+///  fn empty(self: *anyopaque) bool {
+///      const specific: *ThisIter = @ptrCast(@alignCast(self));
+///      // return whether the iterator is empty
+///  }
+///
 ///  fn deinit(self: *anyopaque, alloc: std.mem.Allocator) ?T {
-///      var specific: *ThisIter = @ptrCast(self);
+///      var specific: *ThisIter = @ptrCast(@alignCast(self));
 ///      // free the underlying memory
 ///  }
 /// ```
-///
-/// TODO add empty method?
 pub fn OwningIterator(comptime T: type) type {
     return struct {
         const ThisIter = @This();
 
         iter: *anyopaque,
         next_fn: *const fn (*anyopaque) ?T,
+        empty_fn: *const fn (*anyopaque) bool,
         deinit_fn: *const fn (*anyopaque, std.mem.Allocator) void,
 
         /// Get the next item if there is one.
         pub fn next(self: ThisIter) ?T {
             return self.next_fn(self.iter);
+        }
+
+        /// Return whether the iterator is empty.
+        pub fn empty(self: ThisIter) bool {
+            return self.empty_fn(self.iter);
         }
 
         /// Free the memory of the items in this iterator, and the iterator itself.
@@ -112,7 +121,12 @@ pub fn OwningSliceIter(comptime T: type) type {
         ) error{OutOfMemory}!OwningIterator(T) {
             const iter = try alloc.create(ThisIter);
             iter.* = .{ .index = 0, .slice = slice };
-            return .{ .iter = iter, .next_fn = next, .deinit_fn = deinit };
+            return .{
+                .iter = iter,
+                .next_fn = next,
+                .empty_fn = empty,
+                .deinit_fn = deinit,
+            };
         }
 
         // Implementing `OwningIterator(T)` interface.
@@ -125,6 +139,11 @@ pub fn OwningSliceIter(comptime T: type) type {
             }
 
             return null;
+        }
+
+        fn empty(self: *anyopaque) bool {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            return !(specific.index < specific.slice.len);
         }
 
         fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
@@ -149,7 +168,12 @@ pub fn OwningArrayListIter(comptime T: type) type {
         ) error{OutOfMemory}!OwningIterator(T) {
             const iter = try alloc.create(ThisIter);
             iter.* = .{ .index = 0, .array_list = array_list };
-            return .{ .iter = iter, .next_fn = next, .deinit_fn = deinit };
+            return .{
+                .iter = iter,
+                .next_fn = next,
+                .empty_fn = empty,
+                .deinit_fn = deinit,
+            };
         }
 
         // Implementing `OwningIterator(T)` interface.
@@ -162,6 +186,11 @@ pub fn OwningArrayListIter(comptime T: type) type {
             }
 
             return null;
+        }
+
+        fn empty(self: *anyopaque) bool {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            return !(specific.index < specific.array_list.items.len);
         }
 
         fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
@@ -186,7 +215,12 @@ pub fn ChainIter(comptime T: type) type {
         ) error{OutOfMemory}!OwningIterator(T) {
             const self = try alloc.create(ThisIter);
             self.* = .{ .index = 0, .iters = iters };
-            return .{ .iter = @ptrCast(self), .next_fn = next, .deinit_fn = deinit };
+            return .{
+                .iter = @ptrCast(self),
+                .next_fn = next,
+                .empty_fn = empty,
+                .deinit_fn = deinit,
+            };
         }
 
         fn next(self: *anyopaque) ?T {
@@ -203,6 +237,15 @@ pub fn ChainIter(comptime T: type) type {
             }
 
             return null;
+        }
+
+        fn empty(self: *anyopaque) bool {
+            const specific: *ThisIter = @ptrCast(@alignCast(self));
+            if (specific.index < specific.iters.len) {
+                return specific.iters[specific.index].empty();
+            } else {
+                return false;
+            }
         }
 
         fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
