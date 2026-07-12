@@ -35,8 +35,18 @@ pub fn SearchPath(comptime T: type) type {
             };
         }
 
+        /// Free the memory used to store the nodes in this path.
         pub fn deinit(self: *This, alloc: std.mem.Allocator) void {
             self.nodes.deinit(alloc);
+        }
+
+        /// Extend this path by extending with `suffix`.
+        pub fn extend(self: *This, alloc: std.mem.Allocator, suffix: SearchPath(T)) !void {
+            try self.nodes.appendSlice(alloc, suffix.nodes.items);
+        }
+
+        pub fn exploredDepth(self: *const This) usize {
+            return self.nodes.items.len;
         }
     };
 }
