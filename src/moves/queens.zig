@@ -14,7 +14,7 @@ const queen_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const queen_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
 /// Returns the board after all possible queen moves.
-pub fn queenMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const queens = @constCast(&board).activeQueens().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
@@ -47,9 +47,7 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
-                move_boards.append(alloc, move_board) catch {
-                    std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
-                };
+                try move_boards.append(alloc, move_board);
 
                 if (taken_piece != null) {
                     break;
@@ -73,9 +71,7 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
-                move_boards.append(alloc, move_board) catch {
-                    std.debug.panic("Unable to allocate for new board when calculating queen moves. OOM?", .{});
-                };
+                try move_boards.append(alloc, move_board);
 
                 if (taken_piece != null) {
                     break;
@@ -97,7 +93,7 @@ test "queen moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var queen_move_boards = queenMoves(test_alloc, Board.startingBoard());
+    var queen_move_boards = try queenMoves(test_alloc, Board.startingBoard());
     defer queen_move_boards.deinit(test_alloc);
 
     try expectEq(0, queen_move_boards.items.len);
@@ -120,7 +116,7 @@ test "queen moves empty board" {
     starting_board.white_queen ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var queen_move_boards = queenMoves(test_alloc, starting_board);
+    var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
@@ -160,7 +156,7 @@ test "queen moves take pieces cardinal" {
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var queen_move_boards = queenMoves(test_alloc, starting_board);
+    var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
@@ -200,7 +196,7 @@ test "queen moves take pieces diagonal" {
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var queen_move_boards = queenMoves(test_alloc, starting_board);
+    var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
@@ -243,7 +239,7 @@ test "queen moves blocked by friendly cardinal" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var queen_move_boards = queenMoves(test_alloc, starting_board);
+    var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {
@@ -286,7 +282,7 @@ test "queen moves blocked by friendly diagonal" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var queen_move_boards = queenMoves(test_alloc, starting_board);
+    var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
     for (queen_move_boards.items) |board| {

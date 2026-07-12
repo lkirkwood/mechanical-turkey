@@ -16,7 +16,7 @@ const king_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .
 /// Returns the board after all possible king moves.
 ///
 /// TODO castling
-pub fn kingMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn kingMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const kings = @constCast(&board).activeKings().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
@@ -47,9 +47,7 @@ pub fn kingMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
             move_board = board;
             _ = move_board.movePiece(move_board.activeKings(), square, new_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
-            };
+            try move_boards.append(alloc, move_board);
         }
 
         for (king_move_diagonal_shifts) |shift| {
@@ -65,9 +63,7 @@ pub fn kingMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
             move_board = board;
             _ = move_board.movePiece(move_board.activeKings(), square, new_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating king moves. OOM?", .{});
-            };
+            try move_boards.append(alloc, move_board);
         }
     }
 
@@ -78,7 +74,7 @@ test "king moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var king_move_boards = kingMoves(test_alloc, Board.startingBoard());
+    var king_move_boards = try kingMoves(test_alloc, Board.startingBoard());
     defer king_move_boards.deinit(test_alloc);
 
     try expectEq(0, king_move_boards.items.len);
@@ -101,7 +97,7 @@ test "king moves empty board" {
     starting_board.white_king ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var king_move_boards = kingMoves(test_alloc, starting_board);
+    var king_move_boards = try kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
@@ -141,7 +137,7 @@ test "king moves take pieces cardinal" {
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var king_move_boards = kingMoves(test_alloc, starting_board);
+    var king_move_boards = try kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
@@ -181,7 +177,7 @@ test "king moves take pieces diagonal" {
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var king_move_boards = kingMoves(test_alloc, starting_board);
+    var king_move_boards = try kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
@@ -224,7 +220,7 @@ test "king moves blocked by friendly cardinal" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var king_move_boards = kingMoves(test_alloc, starting_board);
+    var king_move_boards = try kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {
@@ -267,7 +263,7 @@ test "king moves blocked by friendly diagonal" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var king_move_boards = kingMoves(test_alloc, starting_board);
+    var king_move_boards = try kingMoves(test_alloc, starting_board);
     defer king_move_boards.deinit(test_alloc);
 
     for (king_move_boards.items) |board| {

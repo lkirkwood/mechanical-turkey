@@ -28,12 +28,12 @@ fn boardListIter(alloc: std.mem.Allocator, boardList: std.ArrayList(Board)) !Own
 /// Returns a lists of boards after possible moves for each piece type.
 pub fn allMoves(alloc: std.mem.Allocator, board: Board) !OwningIterator(Board) {
     const stack_move_iters = [6]OwningIterator(Board){
-        try boardListIter(alloc, pawnMoves(alloc, board)),
-        try boardListIter(alloc, rookMoves(alloc, board)),
-        try boardListIter(alloc, bishopMoves(alloc, board)),
-        try boardListIter(alloc, knightMoves(alloc, board)),
-        try boardListIter(alloc, kingMoves(alloc, board)),
-        try boardListIter(alloc, queenMoves(alloc, board)),
+        try boardListIter(alloc, try pawnMoves(alloc, board)),
+        try boardListIter(alloc, try rookMoves(alloc, board)),
+        try boardListIter(alloc, try bishopMoves(alloc, board)),
+        try boardListIter(alloc, try knightMoves(alloc, board)),
+        try boardListIter(alloc, try kingMoves(alloc, board)),
+        try boardListIter(alloc, try queenMoves(alloc, board)),
     };
     const move_iters = try alloc.create([6]OwningIterator(Board));
     @memcpy(move_iters, &stack_move_iters);

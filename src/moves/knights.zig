@@ -24,7 +24,7 @@ const knight_move_shifts = [8][2]i6{
 };
 
 /// Returns the board after all possible knight moves.
-pub fn knightMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn knightMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const knights = @constCast(&board).activeKnights().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
@@ -52,9 +52,7 @@ pub fn knightMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) 
 
             move_board = board;
             _ = move_board.movePiece(move_board.activeKnights(), square, new_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating knight moves. OOM?", .{});
-            };
+            try move_boards.append(alloc, move_board);
         }
     }
 
@@ -65,7 +63,7 @@ test "knight moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var knight_move_boards = knightMoves(test_alloc, Board.startingBoard());
+    var knight_move_boards = try knightMoves(test_alloc, Board.startingBoard());
     defer knight_move_boards.deinit(test_alloc);
 
     for (knight_move_boards.items) |board| {
@@ -101,7 +99,7 @@ test "knight moves queens pawn gone" {
     // move white queens pawn out of the way
     _ = starting_board.movePiece(starting_board.activePawns(), 0x8000000000000, 0x800000000);
     starting_board.white_active = true;
-    var knight_move_boards = knightMoves(test_alloc, starting_board);
+    var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
     for (knight_move_boards.items) |board| {
@@ -137,7 +135,7 @@ test "knight moves empty board" {
     // place knight on d4
     starting_board.white_knight ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
-    var knight_move_boards = knightMoves(test_alloc, starting_board);
+    var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
     for (knight_move_boards.items) |board| {
@@ -175,7 +173,7 @@ test "knight moves adversarial placement" {
     starting_board.white_pawn ^= 0x14220022140000;
     starting_board.white_occupied ^= 0x14220022140000;
 
-    var knight_move_boards = knightMoves(test_alloc, starting_board);
+    var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
     try expectEq(0, knight_move_boards.items.len);
@@ -202,7 +200,7 @@ test "knight moves tasty placement of enemies" {
     starting_board.black_pawn ^= 0x14220022140000;
     starting_board.black_occupied ^= 0x14220022140000;
 
-    var knight_move_boards = knightMoves(test_alloc, starting_board);
+    var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
     for (knight_move_boards.items) |board| {

@@ -13,7 +13,7 @@ const one_u64: u64 = 1;
 const rook_move_shifts = [4]i5{ 1, -1, 8, -8 };
 
 /// Returns the board after all possible rook moves.
-pub fn rookMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn rookMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const rooks = @constCast(&board).activeRooks().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
@@ -46,9 +46,7 @@ pub fn rookMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeRooks(), square, new_square.?);
-                move_boards.append(alloc, move_board) catch {
-                    std.debug.panic("Unable to allocate for new board when calculating rook moves. OOM?", .{});
-                };
+                try move_boards.append(alloc, move_board);
 
                 if (taken_piece != null) {
                     break;
@@ -66,7 +64,7 @@ test "rook moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var rook_move_boards = rookMoves(test_alloc, Board.startingBoard());
+    var rook_move_boards = try rookMoves(test_alloc, Board.startingBoard());
     defer rook_move_boards.deinit(test_alloc);
 
     try expectEq(0, rook_move_boards.items.len);
@@ -89,7 +87,7 @@ test "rook moves empty board" {
     starting_board.white_rook ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var rook_move_boards = rookMoves(test_alloc, starting_board);
+    var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
     for (rook_move_boards.items) |board| {
@@ -129,7 +127,7 @@ test "rook moves take pieces" {
     starting_board.black_pawn ^= 0x82100000800;
     starting_board.black_occupied ^= 0x82100000800;
 
-    var rook_move_boards = rookMoves(test_alloc, starting_board);
+    var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
     for (rook_move_boards.items) |board| {
@@ -172,7 +170,7 @@ test "rook moves blocked by friendly" {
     starting_board.black_pawn ^= 0x100000800;
     starting_board.black_occupied ^= 0x100000800;
 
-    var rook_move_boards = rookMoves(test_alloc, starting_board);
+    var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
     for (rook_move_boards.items) |board| {

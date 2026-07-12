@@ -13,7 +13,7 @@ const one_u64: u64 = 1;
 const bishop_move_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
 /// Returns the board after all possible bishop moves.
-pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const bishops = @constCast(&board).activeBishops().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
@@ -43,9 +43,7 @@ pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) 
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeBishops(), square, new_square.?);
-                move_boards.append(alloc, move_board) catch {
-                    std.debug.panic("Unable to allocate for new board when calculating bishop moves. OOM?", .{});
-                };
+                try move_boards.append(alloc, move_board);
 
                 if (taken_piece != null) {
                     break;
@@ -67,7 +65,7 @@ test "bishop moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var bishop_move_boards = bishopMoves(test_alloc, Board.startingBoard());
+    var bishop_move_boards = try bishopMoves(test_alloc, Board.startingBoard());
     defer bishop_move_boards.deinit(test_alloc);
 
     try expectEq(0, bishop_move_boards.items.len);
@@ -90,7 +88,7 @@ test "bishop moves empty board" {
     starting_board.white_bishop ^= 0x800000000;
     starting_board.white_occupied ^= 0x800000000;
 
-    var bishop_move_boards = bishopMoves(test_alloc, starting_board);
+    var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
     for (bishop_move_boards.items) |board| {
@@ -130,7 +128,7 @@ test "bishop moves take pieces" {
     starting_board.black_pawn ^= 0x20040000004100;
     starting_board.black_occupied ^= 0x20040000004100;
 
-    var bishop_move_boards = bishopMoves(test_alloc, starting_board);
+    var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
     for (bishop_move_boards.items) |board| {
@@ -173,7 +171,7 @@ test "bishop moves blocked by friendly" {
     starting_board.black_pawn ^= 0x4100;
     starting_board.black_occupied ^= 0x4100;
 
-    var bishop_move_boards = bishopMoves(test_alloc, starting_board);
+    var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
     for (bishop_move_boards.items) |board| {

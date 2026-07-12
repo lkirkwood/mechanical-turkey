@@ -23,7 +23,7 @@ const white_pawn_starts = 0xff000000000000;
 /// + Double move if possible.
 ///
 /// TODO promotions, en passant
-pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
+pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     const pawns = @constCast(&board).activePawns().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
     const inactive_occupied = @constCast(&board).inactiveOccupied().*;
@@ -71,9 +71,7 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
             _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
-            };
+            try move_boards.append(alloc, move_board);
         }
 
         // take right if valid
@@ -81,9 +79,7 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
             _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
-            move_boards.append(alloc, move_board) catch {
-                std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
-            };
+            try move_boards.append(alloc, move_board);
         }
 
         if (new_square.? & occupied != 0) {
@@ -93,9 +89,7 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
         // move forward if square free
         move_board = board;
         _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
-        move_boards.append(alloc, move_board) catch {
-            std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
-        };
+        try move_boards.append(alloc, move_board);
 
         // if square is a starting square try move twice
         if (start_squares & square == 0) {
@@ -110,9 +104,7 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) std.ArrayList(Board) {
 
         move_board = board;
         _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
-        move_boards.append(alloc, move_board) catch {
-            std.debug.panic("Unable to allocate for new board when calculating pawn moves. OOM?", .{});
-        };
+        try move_boards.append(alloc, move_board);
     }
 
     return move_boards;
@@ -122,7 +114,7 @@ test "pawn moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
 
-    var pawn_move_boards = pawnMoves(test_alloc, Board.startingBoard());
+    var pawn_move_boards = try pawnMoves(test_alloc, Board.startingBoard());
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
@@ -148,7 +140,7 @@ test "pawn moves starting board black moves" {
 
     var starting_board = Board.startingBoard();
     starting_board.white_active = false;
-    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
+    var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
@@ -175,7 +167,7 @@ test "pawn moves after kings pawn opening" {
     var starting_board = Board.startingBoard();
     _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x1000000000);
     starting_board.white_active = true;
-    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
+    var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
@@ -202,7 +194,7 @@ test "pawn moves dont collide" {
     var starting_board = Board.startingBoard();
     _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x10000000);
     starting_board.white_active = false;
-    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
+    var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
@@ -229,7 +221,7 @@ test "pawn moves dont skip over" {
     var starting_board = Board.startingBoard();
     _ = starting_board.movePiece(starting_board.activePawns(), 0x10000000000000, 0x100000);
     starting_board.white_active = false;
-    var pawn_move_boards = pawnMoves(test_alloc, starting_board);
+    var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
     for (pawn_move_boards.items) |board| {
