@@ -40,6 +40,20 @@ pub fn allMoves(alloc: std.mem.Allocator, board: Board) !OwningIterator(Board) {
     return ChainIter(Board).fromOwnedIters(alloc, move_iters);
 }
 
+/// Returns the UCI notation move, from the /shifts/ of two squares.
+/// i.e. `a8` would have the shift 0 as it is the first square in the bitboard.
+/// `h1` would have the shift 63 as it is the last square, so a 1 would need the
+/// operation `1 << 63` to set the h1 bit.
+pub fn squaresToUciMove(old_square_shift: u7, new_square_shift: u7) [4]u8 {
+    const old_file = old_square_shift % 8;
+    const old_rank = 8 - (old_square_shift / 8);
+
+    const new_file = new_square_shift % 8;
+    const new_rank = 8 - (new_square_shift / 8);
+
+    return [4]u8{ old_file + 97, old_rank + 48, new_file + 97, new_rank + 48 };
+}
+
 test "all moves starting board" {
     var boards_string_buf: std.ArrayList(u8) = .empty;
     defer boards_string_buf.deinit(test_alloc);
@@ -61,4 +75,24 @@ test "all moves starting board" {
     for (0..boards_file_bytes) |idx| {
         try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
+}
+
+test "squares to uci move a8h1" {
+    const actual_move = squaresToUciMove(0, 63);
+    const expected_move = "a8h1";
+
+    try expectEq(actual_move[0], expected_move[0]);
+    try expectEq(actual_move[1], expected_move[1]);
+    try expectEq(actual_move[2], expected_move[2]);
+    try expectEq(actual_move[3], expected_move[3]);
+}
+
+test "squares to uci move e2e4" {
+    const actual_move = squaresToUciMove(52, 36);
+    const expected_move = "e2e4";
+
+    try expectEq(actual_move[0], expected_move[0]);
+    try expectEq(actual_move[1], expected_move[1]);
+    try expectEq(actual_move[2], expected_move[2]);
+    try expectEq(actual_move[3], expected_move[3]);
 }
