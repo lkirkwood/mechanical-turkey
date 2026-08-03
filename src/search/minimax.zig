@@ -14,7 +14,14 @@ pub fn minimaxSearch(
     tree: Tree(T),
     max_depth: usize,
 ) SearchPath(T) {
-    return _minimaxSearch(alloc, cancel, T, tree, max_depth, 0, SearchPath(T).new(max_depth));
+    var stub_path = SearchPath(T).new(max_depth);
+    const search_path = _minimaxSearch(alloc, cancel, T, tree, max_depth, stub_path);
+    if (search_path == null) {
+        return stub_path;
+    }
+
+    stub_path.deinit(alloc);
+    return search_path.?;
 }
 
 fn _minimaxSearch(
@@ -23,49 +30,54 @@ fn _minimaxSearch(
     comptime T: type,
     tree: Tree(T),
     max_depth: usize,
-    depth: usize,
     _path: SearchPath(T),
-) SearchPath(T) {
+) ?SearchPath(T) {
     if (cancel.raw) {
-        return _path;
+        return null;
     }
 
     var path = _path.clone(alloc) catch {
-        std.debug.print("OOM when cloning game tree path (1).", .{});
-        return _path;
+        std.debug.print("OOM when cloning game tree path.\n", .{});
+        return null;
     };
 
     path.push(alloc, tree.root) catch {
-        std.debug.print("OOM when pushing new node onto game tree path.", .{});
-        return path;
+        std.debug.print("OOM when pushing new node onto game tree path.\n", .{});
+        path.deinit(alloc);
+        return null;
     };
 
-    if (max_depth - depth == 1) {
-        path.evaluation = tree.eval_fn(alloc, tree.root) catch {
-            std.debug.print("OOM when evaluating node at max depth in game tree.", .{});
-            _ = path.pop();
-            return path;
-        };
+    path.evaluation = tree.eval_fn(alloc, tree.root) catch {
+        std.debug.print("OOM when evaluating node in game tree.\n", .{});
+        path.deinit(alloc);
+        return null;
+    };
+
+    // reached max depth
+    if (path.exploredDepth() == max_depth) {
         return path;
     }
 
+    // consider children
     var children = tree.child_generator(alloc, tree.root) catch {
-        std.debug.print("OOM during move generation.", .{});
+        std.debug.print("OOM during move generation.\n", .{});
         return path;
     };
     defer children.deinit(alloc);
 
+    // node is leaf
     if (children.empty()) {
-        path.evaluation = tree.eval_fn(alloc, tree.root) catch {
-            std.debug.print("OOM when evaluating leaf in game tree.", .{});
-            _ = path.pop();
-            return path;
-        };
         return path;
     }
 
-    path.evaluation = std.math.floatMax(f64);
-    if (tree.maximising) path.evaluation *= -1;
+    var best_child_path = path.clone(alloc) catch {
+        std.debug.print("OOM when cloning child path\n", .{});
+        return path;
+    };
+    defer path.deinit(alloc);
+
+    best_child_path.evaluation = std.math.floatMax(f64);
+    if (tree.maximising) best_child_path.evaluation *= -1;
 
     while (children.next()) |child| {
         var child_path = _minimaxSearch(
@@ -74,25 +86,28 @@ fn _minimaxSearch(
             T,
             tree.subtree(child),
             max_depth,
-            depth + 1,
             path,
         );
-        defer child_path.deinit(alloc);
+
+        if (child_path == null) {
+            continue;
+        }
+        defer child_path.?.deinit(alloc);
 
         if (tree.maximising) {
-            if (child_path.evaluation > path.evaluation) {
+            if (child_path.?.evaluation > best_child_path.evaluation) {
                 // maximising, and new maximum
-                std.mem.swap(SearchPath(T), &path, &child_path);
+                std.mem.swap(SearchPath(T), &child_path.?, &best_child_path);
             }
         } else {
-            if (child_path.evaluation < path.evaluation) {
+            if (child_path.?.evaluation < best_child_path.evaluation) {
                 // minimising, and new minimum
-                std.mem.swap(SearchPath(T), &path, &child_path);
+                std.mem.swap(SearchPath(T), &child_path.?, &best_child_path);
             }
         }
     }
 
-    return path;
+    return best_child_path;
 }
 
 // Float tree testing
