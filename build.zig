@@ -53,6 +53,10 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&run_unit_tests.step);
+    test_step.dependOn(&b.addInstallArtifact(
+        unit_tests,
+        .{ .dest_sub_path = "unit-tests" },
+    ).step);
 
     const coverage_step = b.step("coverage", "Run unit tests with kcov coverage report");
     coverage_step.dependOn(&run_coverage_tests.step);
