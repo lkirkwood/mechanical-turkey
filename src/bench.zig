@@ -49,9 +49,10 @@ pub fn main(init: std.process.Init) !void {
         while (current_level_boards.len > 0) {
             board = current_level_boards.popFront().?;
 
-            for (moves.allMoves(moves_alloc, board)) |board_list| {
-                try next_level_boards.pushBackSlice(alloc, board_list.items);
-                num_searched += board_list.items.len;
+            const all_moves = try moves.allMoves(moves_alloc, board);
+            while (all_moves.next()) |move_board| {
+                try next_level_boards.pushBack(alloc, move_board);
+                num_searched += 1;
             }
         }
 
