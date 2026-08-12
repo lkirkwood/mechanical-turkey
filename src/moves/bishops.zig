@@ -7,22 +7,28 @@ const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../Board.zig");
 const bitfieldToString = Board.bitfieldToString;
-const moves = @import("inbounds.zig");
+const inbounds = @import("inbounds.zig");
+const moves = @import("../moves.zig");
+const UciMove = moves.UciMove;
+const BoardMove = moves.BoardMove;
+const squaresToUciMove = moves.squaresToUciMove;
 
 const one_u64: u64 = 1;
 const bishop_move_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
 /// Returns the board after all possible bishop moves.
-pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
+pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(BoardMove) {
     const bishops = @constCast(&board).activeBishops().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
-    var move_boards: std.ArrayList(Board) = .empty;
+    var move_boards: std.ArrayList(BoardMove) = .empty;
+    var move: UciMove = undefined;
     var move_board: Board = undefined;
     var new_square: ?u64 = 0;
 
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
+        const idx_i7: i7 = @intCast(idx);
         const square = one_u64 << idx;
 
         if (bishops & square == 0) {
@@ -30,11 +36,11 @@ pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board)
         }
 
         for (bishop_move_shifts) |shift| {
-            new_square = moves.move_inbounds_vertically(square, shift[0]);
+            new_square = inbounds.move_inbounds_vertically(square, shift[0]);
             if (new_square == null) {
                 continue;
             }
-            new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
+            new_square = inbounds.move_inbounds_horizontally(new_square.?, shift[1]);
 
             while (new_square != null) {
                 if (new_square.? & active_occupied != 0) {
@@ -43,17 +49,18 @@ pub fn bishopMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board)
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeBishops(), square, new_square.?);
-                try move_boards.append(alloc, move_board);
+                move = squaresToUciMove(idx, @intCast(idx_i7 + shift[0] + shift[1]));
+                try move_boards.append(alloc, .{ .node = move_board, .move = move });
 
                 if (taken_piece != null) {
                     break;
                 }
 
-                new_square = moves.move_inbounds_vertically(new_square.?, shift[0]);
+                new_square = inbounds.move_inbounds_vertically(new_square.?, shift[0]);
                 if (new_square == null) {
                     break;
                 }
-                new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
+                new_square = inbounds.move_inbounds_horizontally(new_square.?, shift[1]);
             }
         }
     }
@@ -91,8 +98,8 @@ test "bishop moves empty board" {
     var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
-    for (bishop_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (bishop_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -131,8 +138,8 @@ test "bishop moves take pieces" {
     var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
-    for (bishop_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (bishop_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -174,8 +181,8 @@ test "bishop moves blocked by friendly" {
     var bishop_move_boards = try bishopMoves(test_alloc, starting_board);
     defer bishop_move_boards.deinit(test_alloc);
 
-    for (bishop_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (bishop_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 

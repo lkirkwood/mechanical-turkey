@@ -7,23 +7,29 @@ const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../Board.zig");
 const bitfieldToString = Board.bitfieldToString;
-const moves = @import("inbounds.zig");
+const inbounds = @import("inbounds.zig");
+const moves = @import("../moves.zig");
+const UciMove = moves.UciMove;
+const BoardMove = moves.BoardMove;
+const squaresToUciMove = moves.squaresToUciMove;
 
 const one_u64: u64 = 1;
 const queen_move_cardinal_shifts = [4]i5{ 1, -1, 8, -8 };
 const queen_move_diagonal_shifts = [4][2]i5{ .{ 8, 1 }, .{ 8, -1 }, .{ -8, 1 }, .{ -8, -1 } };
 
 /// Returns the board after all possible queen moves.
-pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
+pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(BoardMove) {
     const queens = @constCast(&board).activeQueens().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
-    var move_boards: std.ArrayList(Board) = .empty;
+    var move_boards: std.ArrayList(BoardMove) = .empty;
+    var move: UciMove = undefined;
     var move_board: Board = undefined;
     var new_square: ?u64 = 0;
 
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
+        const idx_i7: i7 = @intCast(idx);
         const square = one_u64 << idx;
 
         if (queens & square == 0) {
@@ -33,9 +39,9 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) 
         for (queen_move_cardinal_shifts) |shift| {
             var move_inbounds: *const fn (u64, i7) ?u64 = undefined;
             if (@abs(shift) == 1) {
-                move_inbounds = &moves.move_inbounds_horizontally;
+                move_inbounds = &inbounds.move_inbounds_horizontally;
             } else {
-                move_inbounds = &moves.move_inbounds_vertically;
+                move_inbounds = &inbounds.move_inbounds_vertically;
             }
 
             new_square = move_inbounds(square, shift);
@@ -47,7 +53,8 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) 
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
-                try move_boards.append(alloc, move_board);
+                move = squaresToUciMove(idx, @intCast(idx_i7 + shift));
+                try move_boards.append(alloc, .{ .node = move_board, .move = move });
 
                 if (taken_piece != null) {
                     break;
@@ -58,11 +65,11 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) 
         }
 
         for (queen_move_diagonal_shifts) |shift| {
-            new_square = moves.move_inbounds_vertically(square, shift[0]);
+            new_square = inbounds.move_inbounds_vertically(square, shift[0]);
             if (new_square == null) {
                 continue;
             }
-            new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
+            new_square = inbounds.move_inbounds_horizontally(new_square.?, shift[1]);
 
             while (new_square != null) {
                 if (new_square.? & active_occupied != 0) {
@@ -71,17 +78,18 @@ pub fn queenMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) 
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeQueens(), square, new_square.?);
-                try move_boards.append(alloc, move_board);
+                move = squaresToUciMove(idx, @intCast(idx_i7 + shift[0] + shift[1]));
+                try move_boards.append(alloc, .{ .node = move_board, .move = move });
 
                 if (taken_piece != null) {
                     break;
                 }
 
-                new_square = moves.move_inbounds_vertically(new_square.?, shift[0]);
+                new_square = inbounds.move_inbounds_vertically(new_square.?, shift[0]);
                 if (new_square == null) {
                     break;
                 }
-                new_square = moves.move_inbounds_horizontally(new_square.?, shift[1]);
+                new_square = inbounds.move_inbounds_horizontally(new_square.?, shift[1]);
             }
         }
     }
@@ -119,8 +127,8 @@ test "queen moves empty board" {
     var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
-    for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (queen_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -159,8 +167,8 @@ test "queen moves take pieces cardinal" {
     var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
-    for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (queen_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -199,8 +207,8 @@ test "queen moves take pieces diagonal" {
     var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
-    for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (queen_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -242,8 +250,8 @@ test "queen moves blocked by friendly cardinal" {
     var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
-    for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (queen_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -285,8 +293,8 @@ test "queen moves blocked by friendly diagonal" {
     var queen_move_boards = try queenMoves(test_alloc, starting_board);
     defer queen_move_boards.deinit(test_alloc);
 
-    for (queen_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (queen_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 

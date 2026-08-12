@@ -6,7 +6,11 @@ const test_io = std.testing.io;
 const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../Board.zig");
-const moves = @import("inbounds.zig");
+const inbounds = @import("inbounds.zig");
+const moves = @import("../moves.zig");
+const UciMove = moves.UciMove;
+const BoardMove = moves.BoardMove;
+const squaresToUciMove = moves.squaresToUciMove;
 
 const one_u64: u64 = 1;
 const black_pawn_starts = 0xff00;
@@ -23,7 +27,7 @@ const white_pawn_starts = 0xff000000000000;
 /// + Double move if possible.
 ///
 /// TODO promotions, en passant
-pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
+pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(BoardMove) {
     const pawns = @constCast(&board).activePawns().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
     const inactive_occupied = @constCast(&board).inactiveOccupied().*;
@@ -47,11 +51,13 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
     };
 
     var move_board: Board = undefined;
-    var move_boards: std.ArrayList(Board) = .empty;
+    var move: UciMove = undefined;
+    var move_boards: std.ArrayList(BoardMove) = .empty;
     var new_square: ?u64 = null;
     var take_square: ?u64 = null;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
+        const idx_i7: i7 = @intCast(idx);
         const square = one_u64 << idx;
 
         // if there is a pawn on that square
@@ -61,25 +67,27 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
 
         // check move forward one square is valid
         // If at the end of the board, can't move at all.
-        new_square = moves.move_inbounds_vertically(square, forward_one_square_bshift);
+        new_square = inbounds.move_inbounds_vertically(square, forward_one_square_bshift);
         if (new_square == null) {
             continue;
         }
 
         // take left if valid
-        take_square = moves.move_inbounds_horizontally(new_square.?, 1);
+        take_square = inbounds.move_inbounds_horizontally(new_square.?, 1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
             _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
-            try move_boards.append(alloc, move_board);
+            move = squaresToUciMove(idx, @intCast(idx_i7 + forward_one_square_bshift + 1));
+            try move_boards.append(alloc, .{ .node = move_board, .move = move });
         }
 
         // take right if valid
-        take_square = moves.move_inbounds_horizontally(new_square.?, -1);
+        take_square = inbounds.move_inbounds_horizontally(new_square.?, -1);
         if (take_square != null and inactive_occupied & take_square.? != 0) {
             move_board = board;
             _ = move_board.movePiece(move_board.activePawns(), square, take_square.?);
-            try move_boards.append(alloc, move_board);
+            move = squaresToUciMove(idx, @intCast(idx_i7 + forward_one_square_bshift - 1));
+            try move_boards.append(alloc, .{ .node = move_board, .move = move });
         }
 
         if (new_square.? & occupied != 0) {
@@ -89,14 +97,15 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
         // move forward if square free
         move_board = board;
         _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
-        try move_boards.append(alloc, move_board);
+        move = squaresToUciMove(idx, @intCast(idx_i7 + forward_one_square_bshift));
+        try move_boards.append(alloc, .{ .node = move_board, .move = move });
 
         // if square is a starting square try move twice
         if (start_squares & square == 0) {
             continue;
         }
 
-        new_square = moves.move_inbounds_vertically(new_square.?, forward_one_square_bshift);
+        new_square = inbounds.move_inbounds_vertically(new_square.?, forward_one_square_bshift);
         if (new_square == null or occupied & new_square.? != 0) {
             // TODO create promotion boards here
             continue;
@@ -104,7 +113,8 @@ pub fn pawnMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
 
         move_board = board;
         _ = move_board.movePiece(move_board.activePawns(), square, new_square.?);
-        try move_boards.append(alloc, move_board);
+        move = squaresToUciMove(idx, @intCast(idx_i7 + forward_one_square_bshift + forward_one_square_bshift));
+        try move_boards.append(alloc, .{ .node = move_board, .move = move });
     }
 
     return move_boards;
@@ -117,8 +127,8 @@ test "pawn moves starting board" {
     var pawn_move_boards = try pawnMoves(test_alloc, Board.startingBoard());
     defer pawn_move_boards.deinit(test_alloc);
 
-    for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (pawn_move_boards.items) |node_move| {
+        try boards_string_buf.appendSlice(test_alloc, &node_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -143,8 +153,8 @@ test "pawn moves starting board black moves" {
     var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
-    for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (pawn_move_boards.items) |node_move| {
+        try boards_string_buf.appendSlice(test_alloc, &node_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -170,8 +180,8 @@ test "pawn moves after kings pawn opening" {
     var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
-    for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (pawn_move_boards.items) |node_move| {
+        try boards_string_buf.appendSlice(test_alloc, &node_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -197,8 +207,8 @@ test "pawn moves dont collide" {
     var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
-    for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (pawn_move_boards.items) |node_move| {
+        try boards_string_buf.appendSlice(test_alloc, &node_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -224,8 +234,8 @@ test "pawn moves dont skip over" {
     var pawn_move_boards = try pawnMoves(test_alloc, starting_board);
     defer pawn_move_boards.deinit(test_alloc);
 
-    for (pawn_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (pawn_move_boards.items) |node_move| {
+        try boards_string_buf.appendSlice(test_alloc, &node_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 

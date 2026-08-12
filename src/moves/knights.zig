@@ -7,7 +7,11 @@ const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../Board.zig");
 const bitfieldToString = Board.bitfieldToString;
-const moves = @import("inbounds.zig");
+const inbounds = @import("inbounds.zig");
+const moves = @import("../moves.zig");
+const UciMove = moves.UciMove;
+const BoardMove = moves.BoardMove;
+const squaresToUciMove = moves.squaresToUciMove;
 
 const one_u64: u64 = 1;
 /// Bit shifts representing ways knight can move.
@@ -24,15 +28,17 @@ const knight_move_shifts = [8][2]i6{
 };
 
 /// Returns the board after all possible knight moves.
-pub fn knightMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
+pub fn knightMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(BoardMove) {
     const knights = @constCast(&board).activeKnights().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
-    var move_boards: std.ArrayList(Board) = .empty;
+    var move_boards: std.ArrayList(BoardMove) = .empty;
+    var move: UciMove = undefined;
     var move_board: Board = undefined;
     var new_square: ?u64 = 0;
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
+        const idx_i7: i7 = @intCast(idx);
         const square = one_u64 << idx;
 
         if (knights & square == 0) {
@@ -40,19 +46,20 @@ pub fn knightMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board)
         }
 
         for (knight_move_shifts) |shifts| {
-            new_square = moves.move_inbounds_vertically(square, shifts[0]);
+            new_square = inbounds.move_inbounds_vertically(square, shifts[0]);
             if (new_square == null) {
                 continue;
             }
 
-            new_square = moves.move_inbounds_horizontally(new_square.?, shifts[1]);
+            new_square = inbounds.move_inbounds_horizontally(new_square.?, shifts[1]);
             if (new_square == null or new_square.? & active_occupied != 0) {
                 continue;
             }
 
             move_board = board;
             _ = move_board.movePiece(move_board.activeKnights(), square, new_square.?);
-            try move_boards.append(alloc, move_board);
+            move = squaresToUciMove(idx, @intCast(idx_i7 + shifts[0] + shifts[1]));
+            try move_boards.append(alloc, .{ .node = move_board, .move = move });
         }
     }
 
@@ -66,8 +73,8 @@ test "knight moves starting board" {
     var knight_move_boards = try knightMoves(test_alloc, Board.startingBoard());
     defer knight_move_boards.deinit(test_alloc);
 
-    for (knight_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (knight_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -102,8 +109,8 @@ test "knight moves queens pawn gone" {
     var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
-    for (knight_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (knight_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -138,8 +145,8 @@ test "knight moves empty board" {
     var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
-    for (knight_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (knight_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -203,8 +210,8 @@ test "knight moves tasty placement of enemies" {
     var knight_move_boards = try knightMoves(test_alloc, starting_board);
     defer knight_move_boards.deinit(test_alloc);
 
-    for (knight_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (knight_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 

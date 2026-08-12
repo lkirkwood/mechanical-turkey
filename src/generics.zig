@@ -7,9 +7,10 @@ pub fn OOM(comptime T: type) type {
 
 // Game Trees
 
-/// A function that computes the children of a node and returns an iterator over them.
-pub fn ChildGeneratorFn(comptime T: type) type {
-    return *const fn (std.mem.Allocator, T) OOM(OwningIterator(T));
+/// A function that computes the children of a node and returns an iterator over
+/// the children and the move to make to get to the child.
+pub fn ChildGeneratorFn(Node: type, Move: type) type {
+    return *const fn (std.mem.Allocator, Node) OOM(OwningIterator(NodeMove(Node, Move)));
 }
 
 /// A generic evaluation function for a type.
@@ -17,15 +18,23 @@ pub fn EvalFn(comptime T: type) type {
     return *const fn (std.mem.Allocator, T) OOM(f64);
 }
 
+/// A move to a new node.
+pub fn NodeMove(comptime Node: type, comptime Move: type) type {
+    return struct {
+        node: Node,
+        move: Move,
+    };
+}
+
 /// A game tree with dynamically computed nodes.
-pub fn Tree(comptime T: type) type {
+pub fn Tree(comptime Node: type, comptime Move: type) type {
     return struct {
         /// The root node of the tree.
-        root: T,
+        root: Node,
         /// A function for computing children of a node.
-        child_generator: ChildGeneratorFn(T),
+        child_generator: ChildGeneratorFn(Node, Move),
         /// An evaluation function for the nodes.
-        eval_fn: EvalFn(T),
+        eval_fn: EvalFn(Node),
         /// Whether the evaluation maximising player is initially moving,
         /// as opposed to the evaluation minimising player.
         maximising: bool,
@@ -33,7 +42,7 @@ pub fn Tree(comptime T: type) type {
         const ThisTree = @This();
 
         /// Return a subtree with the child at the root.
-        pub fn subtree(self: ThisTree, new_root: T) ThisTree {
+        pub fn subtree(self: ThisTree, new_root: Node) ThisTree {
             return .{
                 .root = new_root,
                 .child_generator = self.child_generator,

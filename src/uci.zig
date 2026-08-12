@@ -1,5 +1,6 @@
 const std = @import("std");
 const Board = @import("Board.zig");
+const go = @import("uci/go.zig").go;
 
 fn startsWith(string: []const u8, prefix: []const u8) bool {
     return string.len >= prefix.len and std.mem.eql(u8, prefix, string[0..prefix.len]);
@@ -68,19 +69,35 @@ pub fn serve(
             if (boardPosition(cmd[9..])) |newBoard| {
                 board = newBoard;
             } else |err| {
-                std.debug.print("Invalid position command! {s}", .{@errorName(err)});
+                std.debug.print("Invalid position command! {s}\n", .{@errorName(err)});
             }
         } else if (startsWith(cmd, "printboard")) {
             try tx.writeAll(&board.toString());
             try tx.writeAll("\n");
             try tx.flush();
+        } else if (startsWith(cmd, "go")) {
+            const path = go(alloc, cancel, board, 6) catch |err| {
+                std.debug.print("Search hit an error: {s}\n", .{@errorName(err)});
+                return;
+            };
+
+            std.debug.print(
+                "Next move should be: {s}\n",
+                .{path.node_moves.items[1].move},
+            );
+            std.debug.print(
+                "Next board should be: \n{s}\n",
+                .{path.node_moves.items[1].node.toString()},
+            );
+
+            // TODO compute notation for move!
         } else if (startsWith(cmd, "stop")) {
             return;
         }
     }
 }
 
-// Test,s
+// Tests
 
 const test_io = std.testing.io;
 const test_alloc = std.testing.allocator;

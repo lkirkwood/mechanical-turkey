@@ -7,22 +7,28 @@ const test_board_sep = [_]u8{'-'} ** 15 ++ [_]u8{'\n'};
 
 const Board = @import("../Board.zig");
 const bitfieldToString = Board.bitfieldToString;
-const moves = @import("inbounds.zig");
+const inbounds = @import("inbounds.zig");
+const moves = @import("../moves.zig");
+const UciMove = moves.UciMove;
+const BoardMove = moves.BoardMove;
+const squaresToUciMove = moves.squaresToUciMove;
 
 const one_u64: u64 = 1;
 const rook_move_shifts = [4]i5{ 1, -1, 8, -8 };
 
 /// Returns the board after all possible rook moves.
-pub fn rookMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
+pub fn rookMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(BoardMove) {
     const rooks = @constCast(&board).activeRooks().*;
     const active_occupied = @constCast(&board).activeOccupied().*;
 
-    var move_boards: std.ArrayList(Board) = .empty;
+    var move_boards: std.ArrayList(BoardMove) = .empty;
+    var move: UciMove = undefined;
     var move_board: Board = undefined;
     var new_square: ?u64 = 0;
 
     for (0..64) |idx_usize| {
         const idx: u6 = @intCast(idx_usize);
+        const idx_i7: i7 = @intCast(idx);
         const square = one_u64 << idx;
 
         if (rooks & square == 0) {
@@ -32,9 +38,9 @@ pub fn rookMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
         for (rook_move_shifts) |shift| {
             var move_inbounds: *const fn (u64, i7) ?u64 = undefined;
             if (@abs(shift) == 1) {
-                move_inbounds = &moves.move_inbounds_horizontally;
+                move_inbounds = &inbounds.move_inbounds_horizontally;
             } else {
-                move_inbounds = &moves.move_inbounds_vertically;
+                move_inbounds = &inbounds.move_inbounds_vertically;
             }
 
             new_square = move_inbounds(square, shift);
@@ -46,7 +52,8 @@ pub fn rookMoves(alloc: std.mem.Allocator, board: Board) !std.ArrayList(Board) {
 
                 move_board = board;
                 const taken_piece = move_board.movePiece(move_board.activeRooks(), square, new_square.?);
-                try move_boards.append(alloc, move_board);
+                move = squaresToUciMove(idx, @intCast(idx_i7 + shift));
+                try move_boards.append(alloc, .{ .node = move_board, .move = move });
 
                 if (taken_piece != null) {
                     break;
@@ -90,8 +97,8 @@ test "rook moves empty board" {
     var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
-    for (rook_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (rook_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -130,8 +137,8 @@ test "rook moves take pieces" {
     var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
-    for (rook_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (rook_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 
@@ -173,8 +180,8 @@ test "rook moves blocked by friendly" {
     var rook_move_boards = try rookMoves(test_alloc, starting_board);
     defer rook_move_boards.deinit(test_alloc);
 
-    for (rook_move_boards.items) |board| {
-        try boards_string_buf.appendSlice(test_alloc, &board.toString());
+    for (rook_move_boards.items) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
 

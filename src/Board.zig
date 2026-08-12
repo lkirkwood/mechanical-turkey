@@ -442,41 +442,41 @@ pub fn fromFen(fen: []const u8) Board {
     return board;
 }
 
-pub const BoardMoveError = error{
+pub const NodeMoveError = error{
     InvalidMove,
     VacantSourceSquare,
     OccupiedSourceButNoPiece,
 };
 
 /// Parse and make a UCI notation move, e.g. `e2e4`.
-pub fn uciMove(self: *Board, move: *const [4]u8) BoardMoveError!?Piece {
+pub fn uciMove(self: *Board, move: *const [4]u8) NodeMoveError!?Piece {
     var source_file = move[0];
     if ('a' > source_file or 'h' < source_file) {
-        return BoardMoveError.InvalidMove;
+        return NodeMoveError.InvalidMove;
     }
     source_file = source_file - 'a';
 
     var source_rank = move[1];
     if ('1' > source_rank or '8' < source_rank) {
-        return BoardMoveError.InvalidMove;
+        return NodeMoveError.InvalidMove;
     }
     source_rank = 7 - (source_rank - '1');
 
     const source_square_shift: u6 = @truncate(source_file + (source_rank * 8));
     const source_square = one_u64 << source_square_shift;
     if (self.activeOccupied().* & source_square == 0) {
-        return BoardMoveError.VacantSourceSquare;
+        return NodeMoveError.VacantSourceSquare;
     }
 
     var target_file = move[2];
     if ('a' > target_file or 'h' < target_file) {
-        return BoardMoveError.InvalidMove;
+        return NodeMoveError.InvalidMove;
     }
     target_file -= 'a';
 
     var target_rank = move[3];
     if ('1' > target_rank or '8' < target_rank) {
-        return BoardMoveError.InvalidMove;
+        return NodeMoveError.InvalidMove;
     }
     target_rank = 7 - (target_rank - '1');
 
@@ -495,7 +495,7 @@ pub fn uciMove(self: *Board, move: *const [4]u8) BoardMoveError!?Piece {
     } else if (self.activeQueens().* & source_square != 0) {
         return self.movePiece(self.activeQueens(), source_square, target_square);
     } else {
-        return BoardMoveError.OccupiedSourceButNoPiece;
+        return NodeMoveError.OccupiedSourceButNoPiece;
     }
 }
 
