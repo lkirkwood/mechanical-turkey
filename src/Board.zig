@@ -397,7 +397,14 @@ fn coordsToBitboard(chars: u16) u64 {
     return one_u64 << file << (rank << 3);
 }
 
-pub fn fromFen(fen: []const u8) Board {
+// TODO remove this hack also
+pub const BoardFromUciPos = struct {
+    board: Board,
+    remaining_pos: ?[]const u8,
+};
+
+// TODO add halfmove and fullmove
+pub fn fromUciPosition(position: []const u8) BoardFromUciPos {
     var board = Board{};
 
     var idx: u8 = 0;
@@ -405,15 +412,13 @@ pub fn fromFen(fen: []const u8) Board {
     var square: u6 = 0;
 
     var first_en_passant_char = true;
-    while (idx < fen.len) : (idx += 1) {
-        const char = fen[idx];
+    while (idx < position.len) : (idx += 1) {
+        const char = position[idx];
         if (char == ' ') {
-            switch (section) {
-                5 => {},
-                6 => {},
-                else => {},
-            }
             section += 1;
+            if (section == 7) {
+                return .{ .board = board, .remaining_pos = position[idx..] };
+            }
             continue;
         } else if (char == '/') {
             continue;
@@ -451,7 +456,7 @@ pub fn fromFen(fen: []const u8) Board {
         }
     }
 
-    return board;
+    return .{ .board = board, .remaining_pos = null };
 }
 
 pub const NodeMoveError = error{
@@ -576,7 +581,7 @@ test "starting fen" {
         .black_castling = 0x44,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
@@ -606,7 +611,7 @@ test "en passant d6" {
         .en_passant = 0x80000,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
@@ -637,7 +642,7 @@ test "en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
@@ -667,7 +672,7 @@ test "bongcloud castling" {
         .white_active = false,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
@@ -698,7 +703,7 @@ test "bongcloud castling and en passant d3" {
         .white_active = false,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
@@ -726,7 +731,7 @@ test "reverse bongcloud castling" {
         .black_castling = 0x0,
     };
 
-    const actual_board = fromFen(fen.items);
+    const actual_board = fromUciPosition(fen.items).board;
 
     try expectEqDeep(expected_board, actual_board);
 }
