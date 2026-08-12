@@ -312,40 +312,52 @@ fn placePiece(self: *Board, piece: u8, square: u6) void {
         // white
         'P' => {
             self.white_pawn ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         'R' => {
             self.white_rook ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         'B' => {
             self.white_bishop ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         'N' => {
             self.white_knight ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         'K' => {
             self.white_king ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         'Q' => {
             self.white_queen ^= one_u64 << square;
+            self.white_occupied ^= one_u64 << square;
         },
         // black
         'p' => {
             self.black_pawn ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         'r' => {
             self.black_rook ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         'b' => {
             self.black_bishop ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         'n' => {
             self.black_knight ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         'k' => {
             self.black_king ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         'q' => {
             self.black_queen ^= one_u64 << square;
+            self.black_occupied ^= one_u64 << square;
         },
         else => {},
     }
