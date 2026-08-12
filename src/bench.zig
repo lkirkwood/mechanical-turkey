@@ -1,5 +1,6 @@
 const std = @import("std");
 const moves = @import("moves.zig");
+const BoardMove = moves.BoardMove;
 const Board = @import("Board.zig");
 
 pub fn main(init: std.process.Init) !void {
@@ -38,28 +39,28 @@ pub fn main(init: std.process.Init) !void {
 
     // full search of tree up to `depth`
     var board = Board{};
-    var current_level_boards: std.Deque(Board) = .empty;
-    try current_level_boards.pushBack(alloc, Board.startingBoard());
-    var next_level_boards: std.Deque(Board) = .empty;
+    var current_level_board_moves: std.Deque(BoardMove) = .empty;
+    try current_level_board_moves.pushBack(alloc, .{ .node = Board.startingBoard(), .move = .{ 'x', 'x', 'x', 'x' } });
+    var next_level_board_moves: std.Deque(BoardMove) = .empty;
 
     var num_searched: usize = 0;
     var moves_arena = std.heap.ArenaAllocator.init(alloc);
     const moves_alloc = moves_arena.allocator();
     while (depth > 0) {
-        while (current_level_boards.len > 0) {
-            board = current_level_boards.popFront().?;
+        while (current_level_board_moves.len > 0) {
+            board = current_level_board_moves.popFront().?.node;
 
             const all_moves = try moves.allMoves(moves_alloc, board);
             while (all_moves.next()) |move_board| {
-                try next_level_boards.pushBack(alloc, move_board);
+                try next_level_board_moves.pushBack(alloc, move_board);
                 num_searched += 1;
             }
         }
 
         depth -= 1;
-        current_level_boards.deinit(alloc);
-        current_level_boards = next_level_boards;
-        next_level_boards = .empty;
+        current_level_board_moves.deinit(alloc);
+        current_level_board_moves = next_level_board_moves;
+        next_level_board_moves = .empty;
 
         if (!moves_arena.reset(.retain_capacity)) {
             std.debug.panic("Failed to reset move generation arena.", .{});
