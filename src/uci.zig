@@ -22,7 +22,15 @@ fn boardPosition(position: []u8) !Board {
     if (startsWith(cmd, "startpos")) {
         cmd = position[8..];
     } else if (startsWith(cmd, "fen ")) {
-        board = Board.fromFen(cmd[4..]);
+        const board_from_pos = Board.fromUciPosition(cmd[4..]);
+        board = board_from_pos.board;
+        const remainder = board_from_pos.remaining_pos;
+
+        if (remainder == null) {
+            return board;
+        }
+
+        cmd = remainder.?;
     }
 
     cmd = skipSpaces(cmd);
@@ -49,6 +57,11 @@ pub fn serve(
     defer input.deinit();
 
     var board = Board.startingBoard();
+    // 1GB for now
+    const search_buf = try alloc.alloc(u8, 1024 * 1024 * 1024);
+    defer alloc.free(search_buf);
+    var search_fba = std.heap.FixedBufferAllocator.init(search_buf);
+    var search_arena = std.heap.ArenaAllocator.init(search_fba.allocator());
     while (!cancel.load(std.builtin.AtomicOrder.monotonic)) {
         _ = rx.streamDelimiter(&input.writer, '\n') catch |err| switch (err) {
             std.Io.Reader.Error.EndOfStream => continue,
@@ -76,10 +89,12 @@ pub fn serve(
             try tx.writeAll("\n");
             try tx.flush();
         } else if (startsWith(cmd, "go")) {
-            const path = go(alloc, cancel, board, 6) catch |err| {
+            var path = go(search_arena.allocator(), cancel, board, 6) catch |err| {
                 std.debug.print("Search hit an error: {s}\n", .{@errorName(err)});
                 return;
             };
+            defer path.deinit(search_arena.allocator());
+            defer _ = search_arena.reset(.retain_capacity);
 
             std.debug.print(
                 "Next move should be: {s}\n",
@@ -90,7 +105,10 @@ pub fn serve(
                 .{path.node_moves.items[1].node.toString()},
             );
 
-            // TODO compute notation for move!
+            try tx.writeAll("bestmove ");
+            try tx.writeAll(&path.node_moves.items[1].move);
+            try tx.writeAll("\n");
+            try tx.flush();
         } else if (startsWith(cmd, "stop")) {
             return;
         }
