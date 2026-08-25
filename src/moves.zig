@@ -82,3 +82,40 @@ test "all moves starting board" {
         try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
     }
 }
+
+// . . . . . . . .
+// p . . p . . . .
+// . . . . Q . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "all moves two pawns one queen" {
+    var boards_string_buf: std.ArrayList(u8) = .empty;
+    defer boards_string_buf.deinit(test_alloc);
+
+    const board = Board{
+        .black_pawn = 0x900,
+        .black_occupied = 0x900,
+        .white_queen = 0x100000,
+        .white_occupied = 0x100000,
+    };
+    var all_move_boards = try allMoves(test_alloc, board);
+    defer all_move_boards.deinit(test_alloc);
+    while (all_move_boards.next()) |board_move| {
+        try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
+        try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
+    }
+
+    const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/all_moves_two_pawns_one_queen", .{});
+    defer boards_file.close(test_io);
+
+    var boards_file_buf: [4096]u8 = undefined;
+    const boards_file_bytes = try boards_file.readPositionalAll(test_io, &boards_file_buf, 0);
+    try expect(boards_file_bytes != 0);
+
+    for (0..boards_file_bytes) |idx| {
+        try expectEq(boards_file_buf[idx], boards_string_buf.items[idx]);
+    }
+}
