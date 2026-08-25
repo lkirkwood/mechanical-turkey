@@ -571,6 +571,7 @@ test "starting fen" {
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x4400000000000000,
+        .white_occupied = 0xffff000000000000,
 
         .black_pawn = 0xff00,
         .black_bishop = 0x24,
@@ -579,6 +580,7 @@ test "starting fen" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0xffff,
     };
 
     const actual_board = fromUciPosition(fen.items).board;
@@ -599,6 +601,7 @@ test "en passant d6" {
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x4400000000000000,
+        .white_occupied = 0xffef000010000000,
 
         .black_pawn = 0x800f700,
         .black_bishop = 0x24,
@@ -607,6 +610,7 @@ test "en passant d6" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0x800f7ff,
 
         .en_passant = 0x80000,
     };
@@ -629,6 +633,7 @@ test "en passant d3" {
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x4400000000000000,
+        .white_occupied = 0xfde3040800000000,
 
         .black_pawn = 0x40000f300,
         .black_bishop = 0x24,
@@ -637,6 +642,7 @@ test "en passant d3" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0x40020f3bf,
 
         .en_passant = 0x80000000000,
         .white_active = false,
@@ -660,6 +666,7 @@ test "bongcloud castling" {
         .white_king = 0x10000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x0,
+        .white_occupied = 0xefff001000000000,
 
         .black_pawn = 0x1000ef00,
         .black_bishop = 0x24,
@@ -668,6 +675,7 @@ test "bongcloud castling" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0x1000efff,
 
         .white_active = false,
     };
@@ -690,6 +698,7 @@ test "bongcloud castling and en passant d3" {
         .white_king = 0x10000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x0,
+        .white_occupied = 0xaff7200808000000,
 
         .black_pawn = 0x100000e700,
         .black_bishop = 0x24,
@@ -698,6 +707,7 @@ test "bongcloud castling and en passant d3" {
         .black_king = 0x10,
         .black_queen = 0x8,
         .black_castling = 0x44,
+        .black_occupied = 0x100000e7ff,
 
         .en_passant = 0x80000000000,
         .white_active = false,
@@ -721,6 +731,7 @@ test "reverse bongcloud castling" {
         .white_king = 0x1000000000000000,
         .white_queen = 0x800000000000000,
         .white_castling = 0x4400000000000000,
+        .white_occupied = 0xfdef041000000000,
 
         .black_pawn = 0x1000ef00,
         .black_bishop = 0x24,
@@ -729,6 +740,7 @@ test "reverse bongcloud castling" {
         .black_king = 0x1000,
         .black_queen = 0x8,
         .black_castling = 0x0,
+        .black_occupied = 0x1000ffef,
     };
 
     const actual_board = fromUciPosition(fen.items).board;

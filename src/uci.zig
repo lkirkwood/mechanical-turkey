@@ -147,14 +147,15 @@ const TestCtx = struct {
     }
 
     fn assertOutput(self: *ThisCtx) !void {
+        self.thread.join();
         _ = try self.output_reader.interface.stream(&self.output.writer, .unlimited);
+
         defer self.output.clearRetainingCapacity();
         try std.testing.expect(std.mem.eql(u8, self.expected_content, self.output.written()));
     }
 
     fn cleanup(self: *ThisCtx) void {
         test_alloc.free(self.expected_content);
-        self.thread.join();
         self.input_file.close(test_io);
         test_alloc.free(self.input_read_buf);
         test_alloc.free(self.input_write_buf);
