@@ -250,11 +250,15 @@ pub fn ChainIter(comptime T: type) type {
 
         fn empty(self: *anyopaque) bool {
             const specific: *ThisIter = @ptrCast(@alignCast(self));
-            if (specific.index < specific.iters.len) {
-                return specific.iters[specific.index].empty();
-            } else {
-                return false;
+            while (specific.index < specific.iters.len) {
+                if (!specific.iters[specific.index].empty()) {
+                    return false;
+                }
+
+                specific.index += 1;
             }
+
+            return true;
         }
 
         fn deinit(self: *anyopaque, alloc: std.mem.Allocator) void {
@@ -276,6 +280,7 @@ test "iter over slice of usizes" {
     var iter = try OwningSliceIter(usize).fromOwnedSlice(std.testing.allocator, usizes);
     defer iter.deinit(std.testing.allocator);
 
+    try std.testing.expect(!iter.empty());
     try std.testing.expectEqual(0, iter.next());
     try std.testing.expectEqual(1, iter.next());
     try std.testing.expectEqual(2, iter.next());
@@ -284,8 +289,10 @@ test "iter over slice of usizes" {
     try std.testing.expectEqual(5, iter.next());
     try std.testing.expectEqual(6, iter.next());
     try std.testing.expectEqual(7, iter.next());
+    try std.testing.expect(iter.empty());
     try std.testing.expectEqual(null, iter.next());
     try std.testing.expectEqual(null, iter.next());
+    try std.testing.expect(iter.empty());
 }
 
 fn testOwningSliceIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
@@ -300,6 +307,7 @@ test "iter over slice of usizes, returned from fn" {
     var iter = try testOwningSliceIterUsizes(std.testing.allocator);
     defer iter.deinit(std.testing.allocator);
 
+    try std.testing.expect(!iter.empty());
     try std.testing.expectEqual(0, iter.next());
     try std.testing.expectEqual(1, iter.next());
     try std.testing.expectEqual(2, iter.next());
@@ -308,8 +316,10 @@ test "iter over slice of usizes, returned from fn" {
     try std.testing.expectEqual(5, iter.next());
     try std.testing.expectEqual(6, iter.next());
     try std.testing.expectEqual(7, iter.next());
+    try std.testing.expect(iter.empty());
     try std.testing.expectEqual(null, iter.next());
     try std.testing.expectEqual(null, iter.next());
+    try std.testing.expect(iter.empty());
 }
 
 test "iter over array list of usizes" {
@@ -321,6 +331,7 @@ test "iter over array list of usizes" {
     var iter = try OwningArrayListIter(usize).fromOwnedArrayList(std.testing.allocator, array_list);
     defer iter.deinit(std.testing.allocator);
 
+    try std.testing.expect(!iter.empty());
     try std.testing.expectEqual(0, iter.next());
     try std.testing.expectEqual(1, iter.next());
     try std.testing.expectEqual(2, iter.next());
@@ -329,8 +340,10 @@ test "iter over array list of usizes" {
     try std.testing.expectEqual(5, iter.next());
     try std.testing.expectEqual(6, iter.next());
     try std.testing.expectEqual(7, iter.next());
+    try std.testing.expect(iter.empty());
     try std.testing.expectEqual(null, iter.next());
     try std.testing.expectEqual(null, iter.next());
+    try std.testing.expect(iter.empty());
 }
 
 fn testOwningArrayListIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
@@ -346,6 +359,7 @@ test "iter over array list of usizes, returned from fn" {
     var iter = try testOwningArrayListIterUsizes(std.testing.allocator);
     defer iter.deinit(std.testing.allocator);
 
+    try std.testing.expect(!iter.empty());
     try std.testing.expectEqual(0, iter.next());
     try std.testing.expectEqual(1, iter.next());
     try std.testing.expectEqual(2, iter.next());
@@ -354,8 +368,10 @@ test "iter over array list of usizes, returned from fn" {
     try std.testing.expectEqual(5, iter.next());
     try std.testing.expectEqual(6, iter.next());
     try std.testing.expectEqual(7, iter.next());
+    try std.testing.expect(iter.empty());
     try std.testing.expectEqual(null, iter.next());
     try std.testing.expectEqual(null, iter.next());
+    try std.testing.expect(iter.empty());
 }
 
 test "chained iters over usizes" {
@@ -380,14 +396,17 @@ test "chained iters over usizes" {
     var chain = try ChainIter(usize).fromOwnedIters(std.testing.allocator, iters);
     defer chain.deinit(std.testing.allocator);
 
+    try std.testing.expect(!chain.empty());
     try std.testing.expectEqual(0, chain.next());
     try std.testing.expectEqual(1, chain.next());
     try std.testing.expectEqual(2, chain.next());
     try std.testing.expectEqual(3, chain.next());
     try std.testing.expectEqual(4, chain.next());
     try std.testing.expectEqual(5, chain.next());
+    try std.testing.expect(chain.empty());
     try std.testing.expectEqual(null, chain.next());
     try std.testing.expectEqual(null, chain.next());
+    try std.testing.expect(chain.empty());
 }
 
 fn testChainIterUsizes(alloc: std.mem.Allocator) error{OutOfMemory}!OwningIterator(usize) {
@@ -417,12 +436,15 @@ test "chained iters over usizes, returned from fn" {
     var chain = try testChainIterUsizes(std.testing.allocator);
     defer chain.deinit(std.testing.allocator);
 
+    try std.testing.expect(!chain.empty());
     try std.testing.expectEqual(0, chain.next());
     try std.testing.expectEqual(1, chain.next());
     try std.testing.expectEqual(2, chain.next());
     try std.testing.expectEqual(3, chain.next());
     try std.testing.expectEqual(4, chain.next());
     try std.testing.expectEqual(5, chain.next());
+    try std.testing.expect(chain.empty());
     try std.testing.expectEqual(null, chain.next());
     try std.testing.expectEqual(null, chain.next());
+    try std.testing.expect(chain.empty());
 }

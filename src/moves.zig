@@ -66,10 +66,13 @@ test "all moves starting board" {
 
     var all_move_boards = try allMoves(test_alloc, Board.startingBoard());
     defer all_move_boards.deinit(test_alloc);
+
+    try expect(!all_move_boards.empty());
     while (all_move_boards.next()) |board_move| {
         try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
+    try expect(all_move_boards.empty());
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/all_moves", .{});
     defer boards_file.close(test_io);
@@ -103,10 +106,13 @@ test "all moves two pawns one queen" {
     };
     var all_move_boards = try allMoves(test_alloc, board);
     defer all_move_boards.deinit(test_alloc);
+
+    try expect(!all_move_boards.empty());
     while (all_move_boards.next()) |board_move| {
         try boards_string_buf.appendSlice(test_alloc, &board_move.node.toString());
         try boards_string_buf.appendSlice(test_alloc, &test_board_sep);
     }
+    try expect(all_move_boards.empty());
 
     const boards_file = try std.Io.Dir.cwd().openFile(test_io, "test/all_moves_two_pawns_one_queen", .{});
     defer boards_file.close(test_io);
