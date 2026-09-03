@@ -61,26 +61,26 @@ pub fn build(b: *std.Build) void {
     const coverage_step = b.step("coverage", "Run unit tests with kcov coverage report");
     coverage_step.dependOn(&run_coverage_tests.step);
 
-    // Benchmarking module
-    const bench_mod = b.createModule(.{
-        .root_source_file = b.path("src/bench.zig"),
-        .target = target,
-        .optimize = .ReleaseFast,
-    });
+    // // Benchmarking module
+    // const bench_mod = b.createModule(.{
+    //     .root_source_file = b.path("src/bench.zig"),
+    //     .target = target,
+    //     .optimize = .ReleaseFast,
+    // });
 
-    const bench_exe = b.addExecutable(.{
-        .name = "bench",
-        .root_module = bench_mod,
-    });
+    // const bench_exe = b.addExecutable(.{
+    //     .name = "bench",
+    //     .root_module = bench_mod,
+    // });
 
-    b.installArtifact(bench_exe);
+    // b.installArtifact(bench_exe);
 
-    const run_bench = b.addRunArtifact(bench_exe);
+    // const run_bench = b.addRunArtifact(bench_exe);
 
-    if (b.args) |args| {
-        run_bench.addArgs(args);
-    }
+    // if (b.args) |args| {
+    //     run_bench.addArgs(args);
+    // }
 
-    const bench_step = b.step("bench", "Run benchmarks");
-    bench_step.dependOn(&run_bench.step);
+    // const bench_step = b.step("bench", "Run benchmarks");
+    // bench_step.dependOn(&run_bench.step);
 }
