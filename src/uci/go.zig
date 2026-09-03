@@ -85,10 +85,36 @@ test "go depth 6 with 100MB from starting board" {
     var arena = std.heap.ArenaAllocator.init(fba.allocator());
 
     const cancel = std.atomic.Value(bool).init(false);
-    const path = try go(arena.allocator(), &cancel, Board.startingBoard(), 6);
+    _ = try go(arena.allocator(), &cancel, Board.startingBoard(), 6);
+}
+
+// . . . . . . . .
+// p . . p . . . .
+// . . . . Q . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "go depth 2 about to lose queen" {
+    const buf = try std.testing.allocator.alloc(u8, 100 * 1024 * 1024);
+    defer std.testing.allocator.free(buf);
+    var fba = std.heap.FixedBufferAllocator.init(buf);
+    var arena = std.heap.ArenaAllocator.init(fba.allocator());
+
+    const cancel = std.atomic.Value(bool).init(false);
+    const board = Board{
+        .black_pawn = 0x900,
+        .black_occupied = 0x900,
+        .white_queen = 0x100000,
+        .white_occupied = 0x100000,
+    };
+    std.debug.print("starting board:\n{s}", .{board.toString()});
+    const path = try go(arena.allocator(), &cancel, board, 2);
 
     for (path.node_moves.items) |board_move| {
         std.debug.print("---------------", .{});
-        std.debug.print("\n{s}\n", .{board_move.node.toString()});
+        std.debug.print("\n{s}", .{board_move.node.toString()});
+        std.debug.print("{s}\n", .{board_move.move});
     }
 }

@@ -198,6 +198,25 @@ test "shannon black extra pawn" {
     try expect(try shannon(test_alloc, board) < 0.0);
 }
 
+// . . . . . . . .
+// p . . p . . . .
+// . . . . Q . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+// . . . . . . . .
+test "shannon 2 pawn one queen" {
+    const board = Board{
+        .black_pawn = 0x900,
+        .black_occupied = 0x900,
+        .white_queen = 0x100000,
+        .white_occupied = 0x100000,
+    };
+
+    try expect(try shannon(test_alloc, board) > 0.0);
+}
+
 // Pawn structure tests
 
 // . . . . . . . .
